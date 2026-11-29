@@ -32,5 +32,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Skip static files, public pages and the scan redirect so they stay fast.
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|r/|p/|api/stripe/webhook|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|r/|p/|api/stripe/webhook|api/keepalive|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 };
