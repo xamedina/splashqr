@@ -1,0 +1,21 @@
+name: Keep Supabase awake
+
+# Supabase pauses free projects with too little database activity over a week.
+# The Vercel cron only runs once a day, so this pings the app's keep-alive route
+# every 6 hours as well. The job fails (and GitHub emails you) if the database
+# can't be reached, which is an early warning that the project has paused.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping /api/keepalive
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            https://app.splashqr.com/api/keepalive
