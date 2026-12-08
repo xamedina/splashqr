@@ -1,6 +1,7 @@
-import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
-import { Logo } from '@/components/Logo';
+import { PublicHeader } from '@/components/PublicHeader';
+import { SiteFooter } from '@/components/SiteFooter';
+import { PricingFaq } from '@/components/PricingFaq';
 import { PricingPlans } from '@/components/PricingPlans';
 import { createClient } from '@/lib/supabase/server';
 import { entitlements } from '@/lib/plans';
@@ -15,8 +16,9 @@ export default async function PricingPage({ searchParams }: { searchParams: { er
   if (!user) {
     return (
       <>
-        <header className="top"><div className="wrap"><Logo /><nav className="nav"><Link href="/login?mode=signin">Sign in</Link></nav></div></header>
-        <main><div className="wrap">{setupNote}<PricingPlans signedIn={false} current={null} /></div></main>
+        <PublicHeader />
+        <main><div className="wrap">{setupNote}<PricingPlans signedIn={false} current={null} /><PricingFaq /></div></main>
+        <SiteFooter />
       </>
     );
   }
@@ -24,7 +26,7 @@ export default async function PricingPage({ searchParams }: { searchParams: { er
   const ent = entitlements(profile);
   return (
     <AppShell active="pricing" ent={ent} pastDue={profile?.subscription_status === 'past_due'}>
-      <div className="wrap">{setupNote}<PricingPlans signedIn current={profile?.plan === 'free' ? null : profile?.plan ?? null} /></div>
+      <div className="wrap">{setupNote}<PricingPlans signedIn current={profile?.plan === 'free' ? null : profile?.plan ?? null} /><PricingFaq /></div>
     </AppShell>
   );
 }

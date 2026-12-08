@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
@@ -56,6 +57,7 @@ export function LoginForm() {
       <label className="f" htmlFor="password"><span>Password</span><input id="password" type="password" required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="btn primary" type="submit" disabled={busy}>{busy ? 'One moment…' : mode === 'signup' ? 'Sign up free' : 'Sign in'}</button>
+      {mode === 'signup' && <p className="hint">By signing up you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>}
       {mode === 'signin' && <button className="btn ghost" type="button" onClick={magicLink} disabled={busy}>Email me a sign-in link instead</button>}
       <p className="muted switch">
         {mode === 'signup' ? <>Already have an account? <button type="button" className="linkish" onClick={() => setMode('signin')}>Sign in</button></>

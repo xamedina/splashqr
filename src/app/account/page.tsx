@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { requireUser } from '@/lib/session';
+import { COMPANY } from '@/lib/company';
 
 export const metadata = { title: 'Account · SplashQR' };
 
@@ -26,6 +27,11 @@ export default async function AccountPage() {
               : <Link className="btn primary" href="/pricing">See plans</Link>}
             <form action="/auth/signout" method="post"><button className="btn" type="submit">Sign out</button></form>
           </div>
+        </div>
+        <div className="panel" style={{ display: 'grid', gap: 10, maxWidth: 640, marginTop: 14 }}>
+          <h2>Your data</h2>
+          <p className="muted" style={{ margin: 0 }}>Your codes, designs and scan stats belong to you. Download everything as a file whenever you like. To delete your account, email <a href={`mailto:${COMPANY.supportEmail}?subject=Delete%20my%20SplashQR%20account`}>{COMPANY.supportEmail}</a> from {user.email}.</p>
+          <div><a className="btn" href="/api/account/export" download>Download my data</a></div>
         </div>
       </div>
     </AppShell>
