@@ -9,7 +9,7 @@ export const COMPANY = {
   /** Brand name used everywhere. */
   brand: 'SplashQR',
   /** Registered business name, e.g. "SplashQR LLC". Empty = use the brand name. */
-  legalName: '',
+  legalName: 'Xavier Medina, doing business as SplashQR',
   /** Mailing address: a registered agent, virtual office or PO box is fine. One line per entry. */
   address: [] as string[],
   /** Support inbox shown on every page. */
@@ -17,9 +17,9 @@ export const COMPANY = {
   /** Inbox for privacy and data requests. Empty = use supportEmail. */
   privacyEmail: '',
   /** US state (or country) whose law governs the Terms, e.g. "the State of Florida". Empty = clause left out. */
-  jurisdiction: '',
+  jurisdiction: 'the State of North Carolina',
   /** Founder shown on the About page. Empty name = section hidden. */
-  founder: { name: '', role: 'Founder', bio: '', link: '' },
+  founder: { name: 'Xavier Medina', role: 'Founder', bio: '', link: '' },
   /** Social profiles. */
   instagram: 'https://www.instagram.com/splashqr',
   /** Marketing site. */

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { COMPANY, operatorName } from '@/lib/company';
+import { COMPANY } from '@/lib/company';
 
 /** Footer for every page: who we are, how to reach us, and the legal pages. */
 export function SiteFooter() {
@@ -31,7 +31,7 @@ export function SiteFooter() {
             <Link href="/privacy">Privacy Policy</Link>
           </nav>
         </div>
-        <p className="muted foot-copy">© {new Date().getFullYear()} {operatorName}. All rights reserved.</p>
+        <p className="muted foot-copy">© {new Date().getFullYear()} {COMPANY.brand}. All rights reserved.</p>
       </div>
     </footer>
   );
