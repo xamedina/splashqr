@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from './Logo';
+import { SiteFooter } from './SiteFooter';
 import type { Entitlements } from '@/lib/plans';
 
 export function AppShell({ active, ent, pastDue, children }: { active: 'create' | 'codes' | 'pricing' | 'account'; ent?: Entitlements; pastDue?: boolean; children: React.ReactNode }) {
@@ -26,6 +27,7 @@ export function AppShell({ active, ent, pastDue, children }: { active: 'create' 
         </div>
       )}
       <main>{children}</main>
+      <SiteFooter />
     </>
   );
 }
