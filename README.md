@@ -12,7 +12,7 @@ Built with Next.js 14, Supabase (database, logins, logo storage) and Stripe (sub
 
 ## Setup
 
-1. **Supabase:** create a project, open SQL Editor, paste `supabase/migrations/0001_init.sql` and run it. Under Authentication > URL Configuration, set Site URL to your app address and add `https://<your-domain>/auth/callback` to Redirect URLs.
+1. **Supabase:** create a project, open SQL Editor, paste `supabase/migrations/0001_init.sql` and run it. On an existing project, run each newer file in `supabase/migrations/` that you haven't run yet, in order. Under Authentication > URL Configuration, set Site URL to your app address and add `https://<your-domain>/auth/callback` to Redirect URLs.
 2. **Stripe:** create two products, Starter ($4.99/month, $39/year) and Pro ($9.99/month, $79/year). Copy the four price ids. Add a webhook to `https://<your-domain>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`, and copy its signing secret. Turn on the customer portal (Settings > Billing > Customer portal).
 3. **Vercel:** import the GitHub repo and add every variable from `.env.example`.
 
