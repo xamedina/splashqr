@@ -74,7 +74,12 @@ create policy "own scans read" on public.scans for select
   using (exists (select 1 from public.codes c where c.id = code_id and c.user_id = auth.uid()));
 
 -- Logo storage: anyone can view logos (they appear on public pages), users upload into their own folder.
-insert into storage.buckets (id, name, public) values ('logos', 'logos', true) on conflict (id) do nothing;
+-- Only PNG, JPEG and WebP images up to 2 MB are accepted, so the public bucket can't host other files.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('logos', 'logos', true, 2097152, array['image/png', 'image/jpeg', 'image/webp'])
+on conflict (id) do update
+  set file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "logo upload own folder" on storage.objects;
 create policy "logo upload own folder" on storage.objects for insert to authenticated

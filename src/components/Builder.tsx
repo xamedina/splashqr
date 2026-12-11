@@ -13,6 +13,9 @@ import { saveCode, deleteCode } from '@/app/codes/actions';
 import { PublicPage } from './PublicPage';
 import { Icon } from './Icon';
 
+/** Logo files the storage bucket accepts, and the file extension each is saved with. */
+const LOGO_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+
 export interface BuilderProps {
   userId: string;
   codeId: string | null;
@@ -95,13 +98,14 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
   }, [encoded, qrForPlan, tab, logoTick, d.content.title]);
 
   const onUpload = async (file: File) => {
+    const ext = LOGO_TYPES[file.type];
+    if (!ext) { say('Use a PNG, JPEG or WebP image for your logo.'); return; }
     if (file.size > 2 * 1024 * 1024) { say('That image is over 2 MB. Try a smaller file.'); return; }
     setUploading(true);
     try {
       const supabase = createClient();
-      const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
       const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from('logos').upload(path, file, { cacheControl: '31536000', upsert: false });
+      const { error } = await supabase.storage.from('logos').upload(path, file, { cacheControl: '31536000', upsert: false, contentType: file.type });
       if (error) throw error;
       const { data } = supabase.storage.from('logos').getPublicUrl(path);
       setContent({ logoUrl: data.publicUrl });
@@ -220,7 +224,7 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
                           : <div className="monogram" style={{ width: 44, height: 44, background: d.page.primary, fontSize: 18 }}>{monogram(d.content.title)}</div>}
                       </div>
                       <label className="btn small file-btn" htmlFor="logo-file">{uploading ? 'Uploading…' : 'Upload logo'}
-                        <input type="file" id="logo-file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
+                        <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                       </label>
                       {d.content.logoUrl && <button type="button" className="btn small ghost" onClick={() => setContent({ logoUrl: null })}>Remove</button>}
                       <span className="hint">PNG or SVG, square works best. Up to 2 MB.</span>
