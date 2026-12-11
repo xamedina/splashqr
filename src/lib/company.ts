@@ -10,8 +10,9 @@ export const COMPANY = {
   brand: 'SplashQR',
   /** Registered business name, e.g. "SplashQR LLC". Empty = use the brand name. */
   legalName: 'Xavier Medina, doing business as SplashQR',
-  /** Mailing address: a registered agent, virtual office or PO box is fine. One line per entry. */
-  address: ['2555 Castlebar Dr, Apt 202', 'Fayetteville, NC 28314'] as string[],
+  /** Where the business is, shown publicly. City and state only; a full street address would be
+   *  public too, so use a registered agent, virtual office or PO box if you ever add one. */
+  address: ['Fayetteville, NC'] as string[],
   /** Support inbox shown on every page. */
   supportEmail: 'hello@splashqr.com',
   /** Inbox for privacy and data requests. Empty = use supportEmail. */

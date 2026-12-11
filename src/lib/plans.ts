@@ -14,6 +14,7 @@ export interface Entitlements {
   logoInCode: boolean;
 }
 
+// supabase/migrations/0003_enforce_plan_limits.sql repeats these limits in the database. Keep the two in step.
 const TABLE: Record<PlanId, Omit<Entitlements, 'plan' | 'onTrial' | 'trialDaysLeft'>> = {
   free:    { editableDynamic: 1,        customSplash: false, allAnimations: false, fullStats: false, removeBranding: false, logoInCode: false },
   starter: { editableDynamic: 10,       customSplash: true,  allAnimations: false, fullStats: true,  removeBranding: false, logoInCode: false },
