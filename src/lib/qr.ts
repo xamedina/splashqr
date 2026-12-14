@@ -13,21 +13,23 @@ function matrix(text: string, high: boolean): Matrix {
 interface Layout {
   W: number; H: number; pad: number; labelH: number; area: number; cell: number; ox: number; oy: number;
   n: number; dark: Matrix['dark']; isEye: (r: number, c: number) => boolean; inLogo: (r: number, c: number) => boolean;
-  lc: number; ls: number; frame: boolean; bare: boolean;
+  lc: number; ls: number; frame: boolean; label: boolean; bare: boolean;
 }
 
 function layout(text: string, q: QrSettings, size: number, bare: boolean): Layout {
   const { n, dark } = matrix(text, q.logo);
-  const frame = q.frame === 'label' && !bare;
+  // 'label' is a border with a text panel along the bottom; 'border' is the same even border on all four sides, no text.
+  const frame = (q.frame === 'label' || q.frame === 'border') && !bare;
+  const label = frame && q.frame === 'label';
   const pad = frame ? Math.round(size * 0.045) : 0;
-  const labelH = frame ? Math.round(size * 0.19) : 0;
+  const labelH = label ? Math.round(size * 0.19) : 0;
   const area = size - pad * 2;
   const quiet = bare ? 1.5 : 2.5;
   const cell = area / (n + quiet * 2);
   const lc = q.logo ? (Math.ceil(n * 0.24) | 1) : 0;
   const ls = Math.floor((n - lc) / 2);
   return {
-    W: size, H: size + labelH, pad, labelH, area, cell, ox: pad + quiet * cell, oy: pad + quiet * cell, n, dark, lc, ls, frame, bare,
+    W: size, H: size + labelH, pad, labelH, area, cell, ox: pad + quiet * cell, oy: pad + quiet * cell, n, dark, lc, ls, frame, label, bare,
     isEye: (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7),
     inLogo: (r, c) => q.logo && r >= ls && r < ls + lc && c >= ls && c < ls + lc,
   };
@@ -82,7 +84,7 @@ export function drawQR(canvas: HTMLCanvasElement, text: string, q: QrSettings, s
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(opts.monogram || '', x + s / 2, y + s / 2 + s * 0.02);
     }
   }
-  if (L.frame) {
+  if (L.label) {
     ctx.fillStyle = '#fff'; ctx.font = `800 ${L.labelH * 0.36}px "Bricolage Grotesque", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText((q.frameText || '').toUpperCase(), L.W / 2, size + L.labelH * 0.42 - L.pad * 0.2);
@@ -126,6 +128,6 @@ export function qrSvg(text: string, q: QrSettings, size = 1024, logoHref?: strin
     if (logoHref) parts.push(`<image href="${esc(logoHref)}" x="${x + ins}" y="${y + ins}" width="${s - ins * 2}" height="${s - ins * 2}" preserveAspectRatio="xMidYMid meet"/>`);
     else parts.push(`<circle cx="${x + s / 2}" cy="${y + s / 2}" r="${(s - ins * 2) / 2}" fill="${q.eye}"/><text x="${x + s / 2}" y="${y + s / 2}" dy="0.35em" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="${s * 0.34}" fill="#fff">${esc(mono)}</text>`);
   }
-  if (L.frame) parts.push(`<text x="${L.W / 2}" y="${size + L.labelH * 0.42 - L.pad * 0.2}" dy="0.35em" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="${L.labelH * 0.36}" fill="#fff">${esc((q.frameText || '').toUpperCase())}</text>`);
+  if (L.label) parts.push(`<text x="${L.W / 2}" y="${size + L.labelH * 0.42 - L.pad * 0.2}" dy="0.35em" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="${L.labelH * 0.36}" fill="#fff">${esc((q.frameText || '').toUpperCase())}</text>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.W} ${L.H}" width="${L.W}" height="${L.H}">${parts.join('')}</svg>`;
 }

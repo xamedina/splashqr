@@ -97,21 +97,38 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
     drawQR(canvasRef.current, encoded, qrForPlan, 260, { logoImg: logoImg.current, monogram: monogram(d.content.title) });
   }, [encoded, qrForPlan, tab, logoTick, d.content.title]);
 
-  const onUpload = async (file: File) => {
+  /** Upload a small image to the user's folder in the logos bucket and return its public address. */
+  const uploadImage = async (file: File, what: string): Promise<string | null> => {
     const ext = LOGO_TYPES[file.type];
-    if (!ext) { say('Use a PNG, JPEG or WebP image for your logo.'); return; }
-    if (file.size > 2 * 1024 * 1024) { say('That image is over 2 MB. Try a smaller file.'); return; }
-    setUploading(true);
+    if (!ext) { say(`Use a PNG, JPEG or WebP image for your ${what}.`); return null; }
+    if (file.size > 2 * 1024 * 1024) { say('That image is over 2 MB. Try a smaller file.'); return null; }
     try {
       const supabase = createClient();
       const path = `${userId}/${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage.from('logos').upload(path, file, { cacheControl: '31536000', upsert: false, contentType: file.type });
       if (error) throw error;
-      const { data } = supabase.storage.from('logos').getPublicUrl(path);
-      setContent({ logoUrl: data.publicUrl });
+      return supabase.storage.from('logos').getPublicUrl(path).data.publicUrl;
     } catch {
-      say('The logo didn’t upload. Check your connection and try again.');
-    } finally { setUploading(false); }
+      say(`The ${what} didn’t upload. Check your connection and try again.`);
+      return null;
+    }
+  };
+
+  const onUpload = async (file: File) => {
+    setUploading(true);
+    const url = await uploadImage(file, 'logo');
+    setUploading(false);
+    if (url) setContent({ logoUrl: url });
+  };
+
+  const [iconUploading, setIconUploading] = useState<number | null>(null);
+  const setLinkIcon = (i: number, iconUrl: string | null) =>
+    setD(x => ({ ...x, content: { ...x.content, links: x.content.links.map((l, j) => (j === i ? { ...l, iconUrl } : l)) } }));
+  const onIconUpload = async (i: number, file: File) => {
+    setIconUploading(i);
+    const url = await uploadImage(file, 'icon');
+    setIconUploading(null);
+    if (url) setLinkIcon(i, url);
   };
 
   const onSave = async () => {
@@ -238,6 +255,14 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
                       <div className="links">
                         {d.content.links.map((l, i) => (
                           <div className="link-item" key={i}>
+                            <label className="li-icon file-btn" htmlFor={`li-icon-${i}`} title="Upload a custom icon"
+                              style={l.iconUrl ? undefined : { background: LINK_KINDS[l.kind].color, color: '#fff' }}>
+                              {iconUploading === i ? <span className="hint">…</span>
+                                // eslint-disable-next-line @next/next/no-img-element
+                                : l.iconUrl ? <img src={l.iconUrl} alt="" /> : <Icon name={l.kind} />}
+                              <input type="file" id={`li-icon-${i}`} aria-label={`Custom icon for ${l.label || 'this link'}`} accept="image/png,image/jpeg,image/webp"
+                                onChange={e => { const f = e.target.files?.[0]; if (f) onIconUpload(i, f); e.target.value = ''; }} />
+                            </label>
                             <select id={`li-kind-${i}`} aria-label="Link type" value={l.kind} onChange={e => {
                               const k = e.target.value as LinkKind;
                               const links = [...d.content.links];
@@ -251,7 +276,10 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
                               onChange={e => { const links = [...d.content.links]; links[i] = { ...l, label: e.target.value }; setContent({ links }); }} />
                             <input className="li-value" type="text" id={`li-value-${i}`} aria-label="Link" placeholder={LINK_KINDS[l.kind].placeholder} value={l.value}
                               onChange={e => { const links = [...d.content.links]; links[i] = { ...l, value: e.target.value }; setContent({ links }); }} />
-                            <button type="button" className="icon-btn" aria-label={`Remove ${l.label}`} onClick={() => setContent({ links: d.content.links.filter((_, j) => j !== i) })}><Icon name="trash" /></button>
+                            <div className="li-actions">
+                              {l.iconUrl && <button type="button" className="btn small ghost" onClick={() => setLinkIcon(i, null)}>Default icon</button>}
+                              <button type="button" className="icon-btn" aria-label={`Remove ${l.label}`} onClick={() => setContent({ links: d.content.links.filter((_, j) => j !== i) })}><Icon name="trash" /></button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -327,13 +355,14 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
                 <div><p className="lbl">Dot shape</p><Seg value={d.qr.dots} onChange={v => setQr({ dots: v })} options={[{ v: 'square', label: 'Square' }, { v: 'rounded', label: 'Rounded' }, { v: 'dots', label: 'Dots' }]} /></div>
                 <div><p className="lbl">Corner shape</p><Seg value={d.qr.eyes} onChange={v => setQr({ eyes: v })} options={[{ v: 'square', label: 'Square' }, { v: 'rounded', label: 'Rounded' }, { v: 'circle', label: 'Circle' }]} /></div>
                 <label className="toggle" htmlFor="qr-logo"><input type="checkbox" id="qr-logo" checked={d.qr.logo && ent.logoInCode} disabled={!ent.logoInCode} onChange={e => setQr({ logo: e.target.checked })} /> Put my logo in the middle {!ent.logoInCode && <span className="pro-tag">Pro</span>}</label>
-                <div><p className="lbl">Frame</p><Seg value={d.qr.frame} onChange={v => setQr({ frame: v })} options={[{ v: 'none', label: 'No frame' }, { v: 'label', label: 'Frame with text' }]} /></div>
+                <div><p className="lbl">Frame</p><Seg value={d.qr.frame} onChange={v => setQr({ frame: v })} options={[{ v: 'none', label: 'No frame' }, { v: 'border', label: 'Border only' }, { v: 'label', label: 'Frame with text' }]} /></div>
                 {d.qr.frame === 'label' && (
                   <div className="row2">
                     <label className="f" htmlFor="qr-frametext"><span>Frame text</span><input type="text" id="qr-frametext" maxLength={18} value={d.qr.frameText} onChange={e => setQr({ frameText: e.target.value })} /></label>
                     <ColorField id="qr-framecolor" label="Frame color" value={d.qr.frameColor} onChange={v => setQr({ frameColor: v })} />
                   </div>
                 )}
+                {d.qr.frame === 'border' && <ColorField id="qr-framecolor" label="Border color" value={d.qr.frameColor} onChange={v => setQr({ frameColor: v })} />}
                 <p className="hint">Keep the dots darker than the background so every phone camera can read the code.</p>
               </div>
             </details>

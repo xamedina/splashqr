@@ -32,7 +32,7 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   const isBot = /bot|crawl|spider|preview|facebookexternalhit|slurp/i.test(ua);
 
   const [{ data: owner }] = await Promise.all([
-    db.from('profiles').select('plan, trial_ends_at').eq('id', code.user_id).single<Pick<Profile, 'plan' | 'trial_ends_at'>>(),
+    db.from('profiles').select('*').eq('id', code.user_id).single<Profile>(),
     isBot ? Promise.resolve() : db.from('scans').insert({
       code_id: code.id, device: device(ua), visitor: await visitorId(ip, ua),
       country: h('x-vercel-ip-country'), region: h('x-vercel-ip-country-region'), city: h('x-vercel-ip-city'),

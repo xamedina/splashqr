@@ -11,5 +11,6 @@ export async function GET(req: NextRequest) {
     const { error } = await createClient().auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(safeNext, url.origin));
   }
-  return NextResponse.redirect(new URL('/login?mode=signin&error=link', url.origin));
+  const mode = safeNext === '/reset-password' ? 'forgot' : 'signin';
+  return NextResponse.redirect(new URL(`/login?mode=${mode}&error=link`, url.origin));
 }

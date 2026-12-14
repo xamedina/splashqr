@@ -23,6 +23,7 @@ function clean(d: CodeDesign): CodeDesign {
       links: (Array.isArray(c.links) ? c.links : []).slice(0, 30).map(l => ({
         kind: pick<LinkKind>(l?.kind, Object.keys(LINK_KINDS) as LinkKind[], 'web'),
         label: str(l?.label, 60), value: str(l?.value, 500),
+        iconUrl: typeof l?.iconUrl === 'string' && /^https:\/\//.test(l.iconUrl) ? l.iconUrl.slice(0, 500) : null,
       })),
       url: str(c.url, 1000), phone: str(c.phone, 40), email: str(c.email, 200),
     },
@@ -36,7 +37,7 @@ function clean(d: CodeDesign): CodeDesign {
       fg: hex(d?.qr?.fg, '#1c1c1c'), bg: hex(d?.qr?.bg, '#ffffff'), eye: hex(d?.qr?.eye, '#1c1c1c'),
       dots: pick(d?.qr?.dots, ['square', 'rounded', 'dots'] as const, 'square'),
       eyes: pick(d?.qr?.eyes, ['square', 'rounded', 'circle'] as const, 'square'),
-      logo: !!d?.qr?.logo, frame: pick(d?.qr?.frame, ['none', 'label'] as const, 'none'),
+      logo: !!d?.qr?.logo, frame: pick(d?.qr?.frame, ['none', 'border', 'label'] as const, 'none'),
       frameText: str(d?.qr?.frameText, 18), frameColor: hex(d?.qr?.frameColor, '#1c1c1c'),
     },
   };
@@ -56,7 +57,7 @@ export async function saveCode(input: { id: string | null; slug: string; name: s
   if (kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(design.content.email.trim())) return { ok: false, error: 'Add an email address, like you@business.com' };
 
   const [{ data: profile }, { data: codes }] = await Promise.all([
-    supabase.from('profiles').select('plan, trial_ends_at').eq('id', user.id).single<Pick<Profile, 'plan' | 'trial_ends_at'>>(),
+    supabase.from('profiles').select('*').eq('id', user.id).single<Profile>(),
     supabase.from('codes').select('id, mode, created_at').eq('user_id', user.id),
   ]);
   const ent = entitlements(profile);

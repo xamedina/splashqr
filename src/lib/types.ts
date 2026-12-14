@@ -7,6 +7,8 @@ export interface LinkItem {
   kind: LinkKind;
   label: string;
   value: string;
+  /** Optional uploaded image shown instead of the built-in icon for this link. */
+  iconUrl?: string | null;
 }
 
 export interface CodeContent {
@@ -41,7 +43,7 @@ export interface QrSettings {
   dots: 'square' | 'rounded' | 'dots';
   eyes: 'square' | 'rounded' | 'circle';
   logo: boolean;
-  frame: 'none' | 'label';
+  frame: 'none' | 'border' | 'label';
   frameText: string;
   frameColor: string;
 }
@@ -72,4 +74,6 @@ export interface Profile {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status: string | null;
+  /** Set by hand in SQL for the owner's accounts: every Pro feature, no code limit, whatever Stripe says. */
+  owner_access?: boolean | null;
 }
