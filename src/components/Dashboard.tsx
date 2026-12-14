@@ -63,7 +63,7 @@ function Spark({ s }: { s: number[] }) {
 
 function Thumb({ code, siteUrl }: { code: Code; siteUrl: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { if (ref.current) drawQR(ref.current, `${siteUrl}/r/${code.slug}`, { ...code.design.qr, frame: 'none', logo: false }, 44, { bare: true }); }, [code, siteUrl]);
+  useEffect(() => { if (ref.current) drawQR(ref.current, `${siteUrl}/r/${code.alias || code.slug}`, { ...code.design.qr, frame: 'none', logo: false }, 44, { bare: true }); }, [code, siteUrl]);
   return <canvas ref={ref} width={44} height={44} />;
 }
 
@@ -160,7 +160,7 @@ export function Dashboard({ codes, scans, ent, siteUrl, upgraded }: { codes: Cod
               return (
                 <tr key={c.id} aria-selected={selected === c.id} tabIndex={0} onClick={() => setSelected(s => (s === c.id ? null : c.id))}
                   onKeyDown={e => { if (e.key === 'Enter') setSelected(s => (s === c.id ? null : c.id)); }}>
-                  <td><div className="code-name"><Thumb code={c} siteUrl={siteUrl} /><div><b>{c.name}</b><small className="mono">{c.mode === 'dynamic' ? `${siteUrl.replace(/^https?:\/\//, '')}/r/${c.slug}` : 'Fixed destination'}</small></div></div></td>
+                  <td><div className="code-name"><Thumb code={c} siteUrl={siteUrl} /><div><b>{c.name}</b><small className="mono">{c.mode === 'dynamic' ? `${siteUrl.replace(/^https?:\/\//, '')}/r/${c.alias || c.slug}` : 'Fixed destination'}</small></div></div></td>
                   <td><span className={`chip ${c.mode === 'dynamic' ? 'dyn' : 'sta'}`}>{c.mode === 'dynamic' ? 'Dynamic' : 'Static'}</span>
                     {c.frozen && <span className="chip sta" style={{ marginLeft: 6 }}>Frozen</span>}
                     <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{CODE_TYPES.find(t => t.v === c.kind)?.name}</div></td>

@@ -4,13 +4,14 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { entitlements } from '@/lib/plans';
 import { splashAllowed } from '@/lib/site';
 import { PublicPage } from '@/components/PublicPage';
-import type { CodeRow, Profile } from '@/lib/types';
+import { findCode } from '@/lib/findCode';
+import type { Profile } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 async function load(slug: string) {
   const db = createAdminClient();
-  const { data: code } = await db.from('codes').select('slug, kind, mode, design, user_id').eq('slug', slug).single<CodeRow>();
+  const code = await findCode(db, slug, 'slug, kind, mode, design, user_id');
   if (!code) return null;
   const { data: owner } = await db.from('profiles').select('*').eq('id', code.user_id).single<Profile>();
   return { code, ent: entitlements(owner) };

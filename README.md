@@ -7,6 +7,7 @@ Built with Next.js 14, Supabase (database, logins, logo storage) and Stripe (sub
 ## How it works
 
 - **Dynamic codes** encode `https://splashqr.com/r/<slug>`. That route counts the scan, then sends the visitor to the loading screen and page at `/p/<slug>`, or straight to the website.
+- **Short names:** a dynamic code can also have a readable short name its owner picks (`/r/bold`). Names are unique across all accounts and can't match a random slug. The random `/r/<slug>` link keeps working either way.
 - **Static codes** encode the destination itself (or `/p/<slug>` for a links page). They're never tracked.
 - **Plans** live in `src/lib/plans.ts`. A profile with `owner_access` set (by hand, in SQL) gets every Pro feature with no limit, whatever Stripe says. New accounts get 14 days of Pro, then Free. When a plan lapses, codes keep working; codes over the plan's limit become read-only ("frozen").
 

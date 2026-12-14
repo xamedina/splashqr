@@ -11,7 +11,7 @@ export async function GET() {
 
   const [{ data: profile }, { data: codes, error }] = await Promise.all([
     supabase.from('profiles').select('plan, trial_ends_at, subscription_status, created_at').eq('id', user.id).single(),
-    supabase.from('codes').select('id, name, slug, kind, mode, design, created_at, updated_at').eq('user_id', user.id).order('created_at'),
+    supabase.from('codes').select('id, name, slug, alias, kind, mode, design, created_at, updated_at').eq('user_id', user.id).order('created_at'),
   ]);
   if (error) return NextResponse.json({ error: 'Could not read your codes. Try again.' }, { status: 500 });
 

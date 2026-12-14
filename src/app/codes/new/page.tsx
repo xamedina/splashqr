@@ -12,7 +12,7 @@ export default async function NewCodePage() {
   if (!ent.customSplash) design.splash.on = false;
   return (
     <AppShell active="create" ent={ent} pastDue={pastDue}>
-      <Builder userId={user.id} codeId={null} slug={newSlug()} ent={ent} frozen={false}
+      <Builder userId={user.id} codeId={null} slug={newSlug()} alias={null} ent={ent} frozen={false}
         initial={{ name: 'Untitled code', kind: 'links', mode: 'dynamic', design }} />
     </AppShell>
   );

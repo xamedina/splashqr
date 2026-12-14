@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { entitlements } from '@/lib/plans';
 import { linkHref } from '@/lib/defaults';
-import type { CodeRow, Profile } from '@/lib/types';
+import { findCode } from '@/lib/findCode';
+import type { Profile } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ async function visitorId(ip: string, ua: string) {
 /** Every dynamic code points here. Count the scan, then send the visitor on. */
 export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const db = createAdminClient();
-  const { data: code } = await db.from('codes').select('id, slug, kind, mode, design, user_id').eq('slug', params.slug).single<CodeRow>();
+  const code = await findCode(db, params.slug, 'id, slug, kind, mode, design, user_id');
   if (!code) return NextResponse.redirect(new URL('/missing', req.url));
 
   const ua = req.headers.get('user-agent') || '';

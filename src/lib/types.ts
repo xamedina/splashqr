@@ -60,6 +60,8 @@ export interface CodeRow {
   user_id: string;
   name: string;
   slug: string;
+  /** Optional readable short name, so the code opens /r/<alias>. Dynamic codes only. */
+  alias?: string | null;
   kind: CodeKind;
   mode: CodeMode;
   design: CodeDesign;
