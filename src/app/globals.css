@@ -318,3 +318,10 @@ a.lp-foot{display:block;text-decoration:none}
 .alias-input input{border:0;border-radius:0;flex:1;min-width:0}
 .warn-text{color:#b4541a}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Dashboard downloads */
+.pick-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-top:18px;font-size:13.5px}
+.pick-bar .muted{margin-right:auto}
+.pick-cell{width:44px;padding-right:0}
+.pick-cell input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.row-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:nowrap}
