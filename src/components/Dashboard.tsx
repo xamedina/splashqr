@@ -6,6 +6,7 @@ import type { CodeRow } from '@/lib/types';
 import type { Entitlements } from '@/lib/plans';
 import { CODE_TYPES } from '@/lib/defaults';
 import { drawQR } from '@/lib/qr';
+import { codeSvg, fileBase, makeZip, saveBlob, uniqueNames } from '@/lib/download';
 
 export interface ScanLite { code_id: string; scanned_at: string; device: string | null; city: string | null; region: string | null; visitor: string | null }
 type Code = CodeRow & { frozen: boolean };
@@ -93,6 +94,32 @@ function ago(iso: string) {
 
 export function Dashboard({ codes, scans, ent, siteUrl, upgraded }: { codes: Code[]; scans: ScanLite[]; ent: Entitlements; siteUrl: string; upgraded: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<string | null>(null); // a code id, or 'zip'
+  const [dlError, setDlError] = useState('');
+  const togglePick = (id: string) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const allPicked = codes.length > 0 && codes.every(c => picked.has(c.id));
+  const togglePickAll = () => setPicked(allPicked ? new Set() : new Set(codes.map(c => c.id)));
+
+  const downloadOne = async (c: Code) => {
+    setBusy(c.id); setDlError('');
+    try { saveBlob(new Blob([await codeSvg(c, ent)], { type: 'image/svg+xml' }), `${fileBase(c.name)}.svg`); }
+    catch { setDlError(`Couldn’t download ${c.name}. Try again, or open it and download from there.`); }
+    finally { setBusy(null); }
+  };
+
+  const downloadZip = async () => {
+    const chosen = codes.filter(c => picked.has(c.id));
+    if (!chosen.length) return;
+    setBusy('zip'); setDlError('');
+    try {
+      const names = uniqueNames(chosen.map(c => fileBase(c.name)), 'svg');
+      const files = await Promise.all(chosen.map(async (c, i) => ({ name: names[i], text: await codeSvg(c, ent) })));
+      const stamp = new Date().toISOString().slice(0, 10);
+      saveBlob(makeZip(files), `splashqr-codes-${stamp}.zip`);
+    } catch { setDlError('Couldn’t make the zip file. Try again.'); }
+    finally { setBusy(null); }
+  };
   const cutoff = Date.now() - 30 * DAY;
   const recent = useMemo(() => scans.filter(s => new Date(s.scanned_at).getTime() >= cutoff), [scans, cutoff]);
   const prevCount = scans.length - recent.length;
@@ -151,15 +178,25 @@ export function Dashboard({ codes, scans, ent, siteUrl, upgraded }: { codes: Cod
         <div className="note info" style={{ marginTop: 12 }}><span><b>{fmt(recent.length)} scans in the last 30 days.</b> Upgrade to see them by day, device and city. <Link href="/pricing">See plans</Link></span></div>
       )}
 
+      <div className="pick-bar">
+        <span className="muted">{picked.size ? `${picked.size} of ${codes.length} codes chosen` : 'Tick codes to download several at once.'}</span>
+        {picked.size > 0 && <button className="btn small" type="button" onClick={() => setPicked(new Set())}>Clear</button>}
+        <button className="btn small primary" type="button" disabled={!picked.size || busy === 'zip'} onClick={downloadZip}>
+          {busy === 'zip' ? 'Making zip…' : picked.size ? `Download ${picked.size} as zip` : 'Download as zip'}
+        </button>
+      </div>
+      {dlError && <div className="note warn" style={{ marginTop: 8 }} role="alert"><span>{dlError}</span></div>}
+
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Code</th><th>Type</th><th>Scans (30 days)</th><th>Trend</th><th>Last scan</th><th /></tr></thead>
+          <thead><tr><th className="pick-cell"><input type="checkbox" aria-label="Choose all codes" checked={allPicked} onChange={togglePickAll} /></th><th>Code</th><th>Type</th><th>Scans (30 days)</th><th>Trend</th><th>Last scan</th><th /></tr></thead>
           <tbody>
             {codes.map(c => {
               const list = byCode.get(c.id) || [];
               return (
                 <tr key={c.id} aria-selected={selected === c.id} tabIndex={0} onClick={() => setSelected(s => (s === c.id ? null : c.id))}
                   onKeyDown={e => { if (e.key === 'Enter') setSelected(s => (s === c.id ? null : c.id)); }}>
+                  <td className="pick-cell" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}><input type="checkbox" aria-label={`Choose ${c.name}`} checked={picked.has(c.id)} onChange={() => togglePick(c.id)} /></td>
                   <td><div className="code-name"><Thumb code={c} siteUrl={siteUrl} /><div><b>{c.name}</b><small className="mono">{c.mode === 'dynamic' ? `${siteUrl.replace(/^https?:\/\//, '')}/r/${c.alias || c.slug}` : 'Fixed destination'}</small></div></div></td>
                   <td><span className={`chip ${c.mode === 'dynamic' ? 'dyn' : 'sta'}`}>{c.mode === 'dynamic' ? 'Dynamic' : 'Static'}</span>
                     {c.frozen && <span className="chip sta" style={{ marginLeft: 6 }}>Frozen</span>}
@@ -167,7 +204,11 @@ export function Dashboard({ codes, scans, ent, siteUrl, upgraded }: { codes: Cod
                   <td className="num">{c.mode === 'static' ? <span className="muted" style={{ fontWeight: 400 }}>Not tracked</span> : fmt(list.length)}</td>
                   <td>{c.mode === 'dynamic' && list.length ? <Spark s={dailySeries(list).out} /> : <span className="muted">—</span>}</td>
                   <td className="muted">{list[0] ? ago(list[0].scanned_at) : '—'}</td>
-                  <td><Link className="btn small" href={`/codes/${c.id}`} onClick={e => e.stopPropagation()}>{c.frozen ? 'View' : 'Edit'}</Link></td>
+                  <td><div className="row-actions">
+                    <Link className="btn small" href={`/codes/${c.id}`} onClick={e => e.stopPropagation()}>{c.frozen ? 'View' : 'Edit'}</Link>
+                    <button className="btn small" type="button" title="Download SVG (for print)" disabled={busy === c.id}
+                      onClick={e => { e.stopPropagation(); downloadOne(c); }} onKeyDown={e => e.stopPropagation()}>{busy === c.id ? 'Downloading…' : 'Download'}</button>
+                  </div></td>
                 </tr>
               );
             })}

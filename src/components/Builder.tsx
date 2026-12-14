@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { CodeDesign, CodeKind, CodeMode, LinkKind, SplashAnim } from '@/lib/types';
 import { CODE_TYPES, LINK_KINDS, THEMES, isHex, monogram } from '@/lib/defaults';
 import { drawQR, qrSvg } from '@/lib/qr';
+import { fileBase, logoDataUrl } from '@/lib/download';
 import { encodedUrl, splashAllowed, SITE_URL } from '@/lib/site';
 import { tidyAlias, aliasProblem } from '@/lib/slug';
 import type { Entitlements } from '@/lib/plans';
@@ -157,20 +158,14 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
   };
 
   const download = async (type: 'png' | 'svg') => {
-    const file = (name || 'splashqr-code').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const file = fileBase(name);
     let href: string;
     if (type === 'png') {
       const c = document.createElement('canvas');
       drawQR(c, encoded, qrForPlan, 1024, { logoImg: logoImg.current, monogram: monogram(d.content.title), scale: 1 });
       try { href = c.toDataURL('image/png'); } catch { say('Couldn’t export the logo inside the code. Try SVG instead.'); return; }
     } else {
-      let logoData: string | null = null;
-      if (qrForPlan.logo && d.content.logoUrl) {
-        try {
-          const blob = await (await fetch(d.content.logoUrl)).blob();
-          logoData = await new Promise<string>(ok => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsDataURL(blob); });
-        } catch { /* falls back to the monogram */ }
-      }
+      const logoData = qrForPlan.logo ? await logoDataUrl(d.content.logoUrl) : null;
       href = URL.createObjectURL(new Blob([qrSvg(encoded, qrForPlan, 1024, logoData, monogram(d.content.title))], { type: 'image/svg+xml' }));
     }
     const a = document.createElement('a'); a.href = href; a.download = `${file}.${type}`; a.click();
