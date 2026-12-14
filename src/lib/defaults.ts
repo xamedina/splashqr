@@ -42,7 +42,7 @@ export function defaultDesign(): CodeDesign {
       phone: '',
       email: '',
     },
-    splash: { on: true, bg: '#1c1c1c', fg: '#ffffff', anim: 'rise', secs: 2, msg: 'Welcome' },
+    splash: { on: true, bg: '#1c1c1c', fg: '#ffffff', anim: 'rise', secs: 2, msg: '' },
     page: { primary: '#1c1c1c', button: '#fc3131', bg: '#f6f6f6' },
     qr: {
       fg: '#1c1c1c', bg: '#ffffff', eye: '#fc3131', dots: 'rounded', eyes: 'rounded',

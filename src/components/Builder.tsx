@@ -256,8 +256,6 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
             <details className="sec" open onFocus={focusTab('phone')}>
               <summary><span className="step">2</span>Content <span className="sum-note">{kind === 'links' ? `${linkCount} links` : ''}</span></summary>
               <div className="sec-body">
-                {kind === 'links' ? (
-                  <>
                     <div className="logo-row">
                       <div className="logo-thumb">
                         {d.content.logoUrl
@@ -269,8 +267,10 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
                         <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
                       </label>
                       {d.content.logoUrl && <button type="button" className="btn small ghost" onClick={() => setContent({ logoUrl: null })}>Remove</button>}
-                      <span className="hint">PNG or SVG, square works best. Up to 2 MB.</span>
+                      <span className="hint">PNG, JPEG or WebP, square works best. Up to 2 MB. Shows on the loading screen and in the code.</span>
                     </div>
+                {kind === 'links' ? (
+                  <>
                     <div className="row2">
                       <label className="f" htmlFor="pg-title"><span>Page title</span><input type="text" id="pg-title" value={d.content.title} onChange={e => setContent({ title: e.target.value })} /></label>
                       <label className="f" htmlFor="pg-tag"><span>Banner text</span><input type="text" id="pg-tag" value={d.content.tagline} onChange={e => setContent({ tagline: e.target.value })} /></label>
@@ -333,7 +333,7 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
                 ) : (
                   <>
                     <label className="toggle" htmlFor="sp-on"><input type="checkbox" id="sp-on" checked={d.splash.on} onChange={e => setSplash({ on: e.target.checked })} /> Show a loading screen first</label>
-                    <label className="f" htmlFor="sp-msg"><span>Message</span><input type="text" id="sp-msg" maxLength={40} value={d.splash.msg} onChange={e => setSplash({ msg: e.target.value })} /></label>
+                    <label className="f" htmlFor="sp-msg"><span>Message (optional)</span><input type="text" id="sp-msg" maxLength={40} value={d.splash.msg} placeholder="Leave empty to show only your logo" onChange={e => setSplash({ msg: e.target.value })} /></label>
                     <div><p className="lbl">Animation</p>
                       <Seg<SplashAnim> value={d.splash.anim} onChange={v => setSplash({ anim: v })} locked={v => !ent.allAnimations && v !== 'rise'}
                         options={[{ v: 'rise', label: 'Slide up' }, { v: 'pulse', label: 'Pulse' }, { v: 'spin', label: 'Spinner' }, { v: 'bar', label: 'Progress bar' }]} />
