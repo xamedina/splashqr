@@ -67,7 +67,10 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
             {c.links.map((l, i) => (
               <a key={i} className="lp-item" href={linkHref(l.kind, l.value)} target={l.kind === 'phone' || l.kind === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
                 onClick={guard(`In the live page this opens ${LINK_KINDS[l.kind].name}: ${l.value || '(no link yet)'}`)}>
-                <span className="lp-ic" style={{ background: LINK_KINDS[l.kind].color, color: '#fff' }}><Icon name={l.kind} /></span>
+                {l.iconUrl
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <span className="lp-ic custom"><img src={l.iconUrl} alt="" /></span>
+                  : <span className="lp-ic" style={{ background: LINK_KINDS[l.kind].color, color: '#fff' }}><Icon name={l.kind} /></span>}
                 <span className="lp-txt"><b>{l.label}</b><small>{l.value}</small></span>
               </a>
             ))}

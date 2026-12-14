@@ -23,6 +23,7 @@ function clean(d: CodeDesign): CodeDesign {
       links: (Array.isArray(c.links) ? c.links : []).slice(0, 30).map(l => ({
         kind: pick<LinkKind>(l?.kind, Object.keys(LINK_KINDS) as LinkKind[], 'web'),
         label: str(l?.label, 60), value: str(l?.value, 500),
+        iconUrl: typeof l?.iconUrl === 'string' && /^https:\/\//.test(l.iconUrl) ? l.iconUrl.slice(0, 500) : null,
       })),
       url: str(c.url, 1000), phone: str(c.phone, 40), email: str(c.email, 200),
     },

@@ -7,6 +7,8 @@ export interface LinkItem {
   kind: LinkKind;
   label: string;
   value: string;
+  /** Optional uploaded image shown instead of the built-in icon for this link. */
+  iconUrl?: string | null;
 }
 
 export interface CodeContent {
