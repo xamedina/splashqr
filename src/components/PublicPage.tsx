@@ -82,10 +82,11 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
     );
   } else if (kind === 'web') {
     body = (
-      <div className="redirect" style={{ background: p.bg }}>
-        <b>Opening</b>
-        <a className="mono" style={{ fontSize: 12, wordBreak: 'break-all', color: 'inherit' }} href={linkHref('web', c.url)} onClick={guard('Sends the visitor to your website')}>{c.url.replace(/^https?:\/\//, '')}</a>
-        <div className="bar"><i style={{ background: p.primary }} /></div>
+      // Only the logo shows while the visitor is sent on. The address stays out of sight;
+      // the hidden link is there for screen readers and in case the automatic redirect is blocked.
+      <div className="redirect" style={{ background: showSplash ? sp.bg : p.bg }}>
+        <LogoMark design={design} size={96} bg={p.primary} />
+        <a className="sr-only" href={linkHref('web', c.url)} onClick={guard('Sends the visitor to your website')}>Continue to the website</a>
       </div>
     );
   } else {
@@ -105,12 +106,12 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
   return (
     <>
       {showSplash && (
-        <div className={`splash anim-${sp.anim}${splashDone ? ' done' : ''}`} style={{ background: sp.bg, color: sp.fg }} aria-hidden={splashDone}>
+        <div className={`splash anim-${sp.anim}${splashDone && (preview || kind !== 'web') ? ' done' : ''}`} style={{ background: sp.bg, color: sp.fg }} aria-hidden={splashDone}>
           <div className="s-wrap">
             {sp.anim === 'spin' && <div className="s-ring" />}
             <LogoMark design={design} size={sp.anim === 'spin' ? 78 : 96} bg={sp.bg === p.primary ? 'rgba(255,255,255,.2)' : p.primary} />
           </div>
-          <p>{sp.msg}</p>
+          {sp.msg.trim() && <p>{sp.msg}</p>}
           {sp.anim === 'bar' && <div className="bar"><i style={{ animation: `fill ${sp.secs}s linear forwards` }} /></div>}
         </div>
       )}
