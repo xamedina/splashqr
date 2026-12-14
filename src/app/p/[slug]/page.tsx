@@ -12,7 +12,7 @@ async function load(slug: string) {
   const db = createAdminClient();
   const { data: code } = await db.from('codes').select('slug, kind, mode, design, user_id').eq('slug', slug).single<CodeRow>();
   if (!code) return null;
-  const { data: owner } = await db.from('profiles').select('plan, trial_ends_at').eq('id', code.user_id).single<Pick<Profile, 'plan' | 'trial_ends_at'>>();
+  const { data: owner } = await db.from('profiles').select('*').eq('id', code.user_id).single<Profile>();
   return { code, ent: entitlements(owner) };
 }
 

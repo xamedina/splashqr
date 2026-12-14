@@ -327,13 +327,14 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
                 <div><p className="lbl">Dot shape</p><Seg value={d.qr.dots} onChange={v => setQr({ dots: v })} options={[{ v: 'square', label: 'Square' }, { v: 'rounded', label: 'Rounded' }, { v: 'dots', label: 'Dots' }]} /></div>
                 <div><p className="lbl">Corner shape</p><Seg value={d.qr.eyes} onChange={v => setQr({ eyes: v })} options={[{ v: 'square', label: 'Square' }, { v: 'rounded', label: 'Rounded' }, { v: 'circle', label: 'Circle' }]} /></div>
                 <label className="toggle" htmlFor="qr-logo"><input type="checkbox" id="qr-logo" checked={d.qr.logo && ent.logoInCode} disabled={!ent.logoInCode} onChange={e => setQr({ logo: e.target.checked })} /> Put my logo in the middle {!ent.logoInCode && <span className="pro-tag">Pro</span>}</label>
-                <div><p className="lbl">Frame</p><Seg value={d.qr.frame} onChange={v => setQr({ frame: v })} options={[{ v: 'none', label: 'No frame' }, { v: 'label', label: 'Frame with text' }]} /></div>
+                <div><p className="lbl">Frame</p><Seg value={d.qr.frame} onChange={v => setQr({ frame: v })} options={[{ v: 'none', label: 'No frame' }, { v: 'border', label: 'Border only' }, { v: 'label', label: 'Frame with text' }]} /></div>
                 {d.qr.frame === 'label' && (
                   <div className="row2">
                     <label className="f" htmlFor="qr-frametext"><span>Frame text</span><input type="text" id="qr-frametext" maxLength={18} value={d.qr.frameText} onChange={e => setQr({ frameText: e.target.value })} /></label>
                     <ColorField id="qr-framecolor" label="Frame color" value={d.qr.frameColor} onChange={v => setQr({ frameColor: v })} />
                   </div>
                 )}
+                {d.qr.frame === 'border' && <ColorField id="qr-framecolor" label="Border color" value={d.qr.frameColor} onChange={v => setQr({ frameColor: v })} />}
                 <p className="hint">Keep the dots darker than the background so every phone camera can read the code.</p>
               </div>
             </details>

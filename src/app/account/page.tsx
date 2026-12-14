@@ -15,9 +15,10 @@ export default async function AccountPage() {
       <div className="wrap">
         <div className="page-head"><div><h1>Account</h1><p className="muted">{user.email}</p></div></div>
         <div className="panel" style={{ display: 'grid', gap: 14, maxWidth: 640 }}>
-          <h2>Your plan: {ent.onTrial ? `Pro trial (${ent.trialDaysLeft} day${ent.trialDaysLeft === 1 ? '' : 's'} left)` : NAMES[ent.plan]}</h2>
+          <h2>Your plan: {ent.owner ? 'Pro (owner access)' : ent.onTrial ? `Pro trial (${ent.trialDaysLeft} day${ent.trialDaysLeft === 1 ? '' : 's'} left)` : NAMES[ent.plan]}</h2>
           <p className="muted" style={{ margin: 0 }}>
-            {ent.onTrial ? 'After the trial you move to Free unless you choose a plan. Every code you made keeps working.'
+            {ent.owner ? 'Every Pro feature with no limit on dynamic codes. This doesn’t depend on billing, so it stays on even if a subscription ends.'
+              : ent.onTrial ? 'After the trial you move to Free unless you choose a plan. Every code you made keeps working.'
               : paid ? 'Change your plan, update your card or cancel any time. If you cancel, your printed codes keep working.'
                 : 'You’re on Free. Upgrade to edit more dynamic codes, add a loading screen and see full stats.'}
           </p>
