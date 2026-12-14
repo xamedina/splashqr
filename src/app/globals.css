@@ -310,3 +310,10 @@ a.lp-foot{display:block;text-decoration:none}
 .faq details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .faq summary{font-weight:600;cursor:pointer}
 .faq p{margin:8px 0 0}
+
+/* Short link name */
+.alias-field{display:grid;gap:6px}
+.alias-input{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.alias-input .alias-prefix{display:flex;align-items:center;padding:0 4px 0 10px;font-size:13px;color:var(--muted);white-space:nowrap}
+.alias-input input{border:0;border-radius:0;flex:1;min-width:0}
+.warn-text{color:#b4541a}

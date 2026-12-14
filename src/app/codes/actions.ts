@@ -1,8 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient } from '@/lib/supabase/server';
-import { newSlug } from '@/lib/slug';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { newSlug, tidyAlias, aliasProblem } from '@/lib/slug';
 import { entitlements, editableIds } from '@/lib/plans';
 import { LINK_KINDS, isHex } from '@/lib/defaults';
 import type { CodeDesign, CodeKind, CodeMode, LinkKind, Profile } from '@/lib/types';
@@ -43,12 +43,27 @@ function clean(d: CodeDesign): CodeDesign {
   };
 }
 
-export async function saveCode(input: { id: string | null; slug: string; name: string; kind: CodeKind; mode: CodeMode; design: CodeDesign }): Promise<Result> {
+const TAKEN = 'That short name is already taken. Try another one.';
+
+/** Short names are unique across every account, and can't match another code's random slug. */
+async function aliasTaken(alias: string, ownId: string | null): Promise<boolean> {
+  const db = createAdminClient();
+  const [{ data: byAlias }, { data: bySlug }] = await Promise.all([
+    db.from('codes').select('id').eq('alias', alias).limit(1),
+    db.from('codes').select('id').ilike('slug', alias).limit(1),
+  ]);
+  return (byAlias ?? []).some(c => c.id !== ownId) || (bySlug ?? []).some(c => c.id !== ownId);
+}
+
+export async function saveCode(input: { id: string | null; slug: string; alias?: string | null; name: string; kind: CodeKind; mode: CodeMode; design: CodeDesign }): Promise<Result> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: 'You’ve been signed out. Sign in again to save.' };
 
   const kind = pick(input.kind, ['links', 'web', 'phone', 'email'] as const, 'links');
+  const alias = tidyAlias(input.alias);
+  const aliasErr = aliasProblem(alias);
+  if (aliasErr) return { ok: false, error: aliasErr };
   const design = clean(input.design);
   const name = str(input.name, 80).trim() || 'Untitled code';
 
@@ -73,7 +88,10 @@ export async function saveCode(input: { id: string | null; slug: string; name: s
     if (existing.mode === 'dynamic' && !editableIds(codes ?? [], ent).has(existing.id)) {
       return { ok: false, error: 'This code is frozen on your plan. It still works, but you’ll need to upgrade to edit it.' };
     }
-    const { error } = await supabase.from('codes').update({ name, kind, design, updated_at: new Date().toISOString() }).eq('id', input.id);
+    const newAlias = existing.mode === 'dynamic' ? (alias || null) : null;
+    if (newAlias && await aliasTaken(newAlias, input.id)) return { ok: false, error: TAKEN };
+    const { error } = await supabase.from('codes').update({ name, kind, design, alias: newAlias, updated_at: new Date().toISOString() }).eq('id', input.id);
+    if (error?.code === '23505') return { ok: false, error: TAKEN };
     if (error) return { ok: false, error: 'Couldn’t save. Please try again.' };
     revalidatePath('/dashboard');
     return { ok: true, id: input.id };
@@ -85,11 +103,19 @@ export async function saveCode(input: { id: string | null; slug: string; name: s
     return { ok: false, error: `Your plan includes ${ent.editableDynamic} dynamic code${ent.editableDynamic === 1 ? '' : 's'}. Upgrade for more, or make this a static code.` };
   }
 
+  const newAlias = mode === 'dynamic' ? (alias || null) : null;
+  if (newAlias && await aliasTaken(newAlias, null)) return { ok: false, error: TAKEN };
+
+  const admin = createAdminClient();
   let slug = /^[A-Za-z0-9]{7}$/.test(input.slug) ? input.slug : newSlug();
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await supabase.from('codes').insert({ user_id: user.id, name, kind, mode, slug, design }).select('id').single();
+    // A random slug must not match someone's short name, or that short name would hide it.
+    const { data: clash } = await admin.from('codes').select('id').eq('alias', slug.toLowerCase()).limit(1);
+    if (clash?.length) { slug = newSlug(); continue; }
+    const { data, error } = await supabase.from('codes').insert({ user_id: user.id, name, kind, mode, slug, alias: newAlias, design }).select('id').single();
     if (!error && data) { revalidatePath('/dashboard'); return { ok: true, id: data.id }; }
     if (error?.code !== '23505') return { ok: false, error: 'Couldn’t save. Please try again.' };
+    if (newAlias && /alias/.test(`${error.message} ${error.details ?? ''}`)) return { ok: false, error: TAKEN };
     slug = newSlug();
   }
   return { ok: false, error: 'Couldn’t save. Please try again.' };

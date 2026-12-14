@@ -15,7 +15,7 @@ export default async function EditCodePage({ params }: { params: { id: string } 
   const frozen = code.mode === 'dynamic' && !editableIds(codes as CodeRow[], ent).has(code.id);
   return (
     <AppShell active="codes" ent={ent} pastDue={pastDue}>
-      <Builder key={code.updated_at} userId={user.id} codeId={code.id} slug={code.slug} ent={ent} frozen={frozen}
+      <Builder key={code.updated_at} userId={user.id} codeId={code.id} slug={code.slug} alias={code.alias ?? null} ent={ent} frozen={frozen}
         initial={{ name: code.name, kind: code.kind, mode: code.mode, design: code.design }} />
     </AppShell>
   );

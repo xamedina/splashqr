@@ -6,7 +6,8 @@ import Link from 'next/link';
 import type { CodeDesign, CodeKind, CodeMode, LinkKind, SplashAnim } from '@/lib/types';
 import { CODE_TYPES, LINK_KINDS, THEMES, isHex, monogram } from '@/lib/defaults';
 import { drawQR, qrSvg } from '@/lib/qr';
-import { encodedUrl, splashAllowed } from '@/lib/site';
+import { encodedUrl, splashAllowed, SITE_URL } from '@/lib/site';
+import { tidyAlias, aliasProblem } from '@/lib/slug';
 import type { Entitlements } from '@/lib/plans';
 import { createClient } from '@/lib/supabase/client';
 import { saveCode, deleteCode } from '@/app/codes/actions';
@@ -20,6 +21,8 @@ export interface BuilderProps {
   userId: string;
   codeId: string | null;
   slug: string;
+  /** The saved short name, if any. The downloaded code uses this, not what's typed but not yet saved. */
+  alias: string | null;
   initial: { name: string; kind: CodeKind; mode: CodeMode; design: CodeDesign };
   ent: Entitlements;
   frozen: boolean;
@@ -54,9 +57,10 @@ function Seg<T extends string>({ value, options, onChange, locked }: { value: T;
   );
 }
 
-export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderProps) {
+export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: BuilderProps) {
   const router = useRouter();
   const [name, setName] = useState(initial.name);
+  const [aliasDraft, setAliasDraft] = useState(alias ?? '');
   const [kind, setKind] = useState<CodeKind>(initial.kind);
   const [mode, setMode] = useState<CodeMode>(initial.mode);
   const [d, setD] = useState<CodeDesign>(initial.design);
@@ -79,7 +83,12 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
   const setPage = (patch: Partial<CodeDesign['page']>) => setD(x => ({ ...x, page: { ...x.page, ...patch } }));
   const setQr = (patch: Partial<CodeDesign['qr']>) => setD(x => ({ ...x, qr: { ...x.qr, ...patch } }));
 
-  const encoded = useMemo(() => encodedUrl(slug, kind, mode, d), [slug, kind, mode, d]);
+  // A new code is saved before it can be downloaded, so it can show the typed name. A saved code
+  // keeps showing its saved link until the new name is saved, so a download never holds an unsaved name.
+  const shownAlias = isNew ? (aliasProblem(tidyAlias(aliasDraft)) ? null : tidyAlias(aliasDraft) || null) : alias;
+  const encoded = useMemo(() => encodedUrl(slug, kind, mode, d, shownAlias), [slug, kind, mode, d, shownAlias]);
+  const aliasDirty = !isNew && tidyAlias(aliasDraft) !== (alias ?? '');
+  const siteHost = SITE_URL.replace(/^https?:\/\//, '');
   const canSplash = splashAllowed(kind, mode) && ent.customSplash;
   const showSplash = canSplash && d.splash.on;
   const qrForPlan = useMemo(() => ({ ...d.qr, logo: d.qr.logo && ent.logoInCode }), [d.qr, ent.logoInCode]);
@@ -133,7 +142,7 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
 
   const onSave = async () => {
     setSaving(true);
-    const res = await saveCode({ id: codeId, slug, name, kind, mode, design: d });
+    const res = await saveCode({ id: codeId, slug, alias: mode === 'dynamic' ? tidyAlias(aliasDraft) : null, name, kind, mode, design: d });
     setSaving(false);
     if (!res.ok) { say(res.error); return; }
     say(isNew ? 'Saved. Your code is ready to download.' : 'Saved. Your printed code now shows the changes.');
@@ -225,6 +234,22 @@ export function Builder({ userId, codeId, slug, initial, ent, frozen }: BuilderP
                   : mode === 'static'
                     ? <div className="note info"><span><b>Static links page:</b> you can still edit the page, but the code itself is fixed and scans aren’t counted.</span></div>
                     : <div className="note info"><span>The code points to a short link we control, so you can change the destination later and see scan stats in <b>My codes</b>.</span></div>}
+                {mode === 'dynamic' && (
+                  <div className="alias-field">
+                    <label className="f" htmlFor="code-alias"><span>Short link name (optional)</span>
+                      <div className="alias-input">
+                        <span className="alias-prefix mono">{siteHost}/r/</span>
+                        <input type="text" id="code-alias" value={aliasDraft} placeholder={slug} maxLength={60}
+                          onChange={e => setAliasDraft(e.target.value)} onBlur={() => setAliasDraft(tidyAlias(aliasDraft))} />
+                      </div>
+                    </label>
+                    {aliasProblem(tidyAlias(aliasDraft))
+                      ? <p className="hint warn-text">{aliasProblem(tidyAlias(aliasDraft))}</p>
+                      : <p className="hint">Pick a name people can read, like <span className="mono">bold</span>. Leave it empty to use the random link. The random link <span className="mono">/r/{slug}</span> always keeps working.</p>}
+                    {aliasDirty && alias && <p className="hint warn-text">Save to switch. After that, anything printed with <span className="mono">/r/{alias}</span> stops working.</p>}
+                    {aliasDirty && !alias && <p className="hint">Save, then download the code again to get it with the new link.</p>}
+                  </div>
+                )}
               </div>
             </details>
 
