@@ -1,4 +1,4 @@
-export type LinkKind = 'web' | 'instagram' | 'tiktok' | 'facebook' | 'youtube' | 'x' | 'phone' | 'email';
+export type LinkKind = 'web' | 'instagram' | 'tiktok' | 'facebook' | 'youtube' | 'x' | 'nextdoor' | 'flickr' | 'phone' | 'email';
 export type CodeKind = 'links' | 'web' | 'phone' | 'email';
 export type CodeMode = 'dynamic' | 'static';
 export type SplashAnim = 'pulse' | 'rise' | 'spin' | 'bar';

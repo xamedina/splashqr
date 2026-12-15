@@ -7,6 +7,8 @@ export const LINK_KINDS: Record<LinkKind, { name: string; color: string; placeho
   facebook: { name: 'Facebook', color: '#3b5998', placeholder: 'facebook.com/yourpage' },
   youtube: { name: 'YouTube', color: '#e62117', placeholder: 'youtube.com/@channel' },
   x: { name: 'X', color: '#111111', placeholder: '@yourhandle' },
+  nextdoor: { name: 'Nextdoor', color: '#00b246', placeholder: 'nextdoor.com/pages/yourbusiness' },
+  flickr: { name: 'Flickr', color: '#ff0084', placeholder: 'flickr.com/photos/yourname' },
   phone: { name: 'Phone', color: '#11805b', placeholder: '(555) 000-0000' },
   email: { name: 'Email', color: '#b4570a', placeholder: 'you@business.com' },
 };
@@ -64,6 +66,8 @@ export function linkHref(kind: LinkKind, raw: string): string {
     case 'x': return /(x|twitter)\.com/i.test(v) ? asUrl(v) : `https://x.com/${handle}`;
     case 'facebook': return /facebook\.com/i.test(v) ? asUrl(v) : `https://facebook.com/${handle}`;
     case 'youtube': return /youtube\.com|youtu\.be/i.test(v) ? asUrl(v) : `https://youtube.com/@${handle}`;
+    case 'nextdoor': return /nextdoor\.(com|co\.uk|ca)/i.test(v) ? asUrl(v) : `https://nextdoor.com/pages/${handle}`;
+    case 'flickr': return /flickr\.com|flic\.kr/i.test(v) ? asUrl(v) : `https://www.flickr.com/photos/${handle}`;
     default: return asUrl(v);
   }
 }

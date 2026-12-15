@@ -41,6 +41,13 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
     return () => clearTimeout(t);
   }, [replayKey, showSplash, sp.secs]);
 
+  // Live page: once the loading screen is gone, the screen edges take the page's color.
+  useEffect(() => {
+    if (preview || !splashDone || kind === 'web') return;
+    document.documentElement.style.background = p.bg;
+    document.body.style.background = p.bg;
+  }, [preview, splashDone, kind, p.bg]);
+
   // Live website codes: after the loading screen, send the visitor on.
   useEffect(() => {
     if (preview || kind !== 'web' || !splashDone || !c.url) return;

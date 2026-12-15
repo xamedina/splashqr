@@ -6,6 +6,7 @@ import { findCode } from '@/lib/findCode';
 import type { Profile } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 
 function device(ua: string) {
   if (/iphone|ipad|ipod/i.test(ua)) return 'iPhone';
