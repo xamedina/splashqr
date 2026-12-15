@@ -132,6 +132,18 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
   };
 
   const [iconUploading, setIconUploading] = useState<number | null>(null);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const moveLink = (from: number, to: number) => {
+    if (iconUploading !== null) return;
+    setD(x => {
+      const links = [...x.content.links];
+      if (from === to || from < 0 || to < 0 || from >= links.length || to >= links.length) return x;
+      const [moved] = links.splice(from, 1);
+      links.splice(to, 0, moved);
+      return { ...x, content: { ...x.content, links } };
+    });
+  };
   const setLinkIcon = (i: number, iconUrl: string | null) =>
     setD(x => ({ ...x, content: { ...x.content, links: x.content.links.map((l, j) => (j === i ? { ...l, iconUrl } : l)) } }));
   const onIconUpload = async (i: number, file: File) => {
@@ -274,7 +286,12 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
                       <p className="lbl">Links ({linkCount})</p>
                       <div className="links">
                         {d.content.links.map((l, i) => (
-                          <div className="link-item" key={i}>
+                          <div className={`link-item${dragOver === i && dragFrom !== null && dragFrom !== i ? ' drop-here' : ''}${dragFrom === i ? ' dragging' : ''}`} key={i}
+                            onDragOver={e => { if (dragFrom === null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOver !== i) setDragOver(i); }}
+                            onDrop={e => { e.preventDefault(); if (dragFrom !== null) moveLink(dragFrom, i); setDragFrom(null); setDragOver(null); }}>
+                            <span className="li-grip" draggable={iconUploading === null} title="Drag to reorder" aria-hidden="true"
+                              onDragStart={e => { setDragFrom(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }}
+                              onDragEnd={() => { setDragFrom(null); setDragOver(null); }}><Icon name="grip" /></span>
                             <label className="li-icon file-btn" htmlFor={`li-icon-${i}`} title="Upload a custom icon"
                               style={l.iconUrl ? undefined : { background: LINK_KINDS[l.kind].color, color: '#fff' }}>
                               {iconUploading === i ? <span className="hint">…</span>
@@ -297,6 +314,8 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
                             <input className="li-value" type="text" id={`li-value-${i}`} aria-label="Link" placeholder={LINK_KINDS[l.kind].placeholder} value={l.value}
                               onChange={e => { const links = [...d.content.links]; links[i] = { ...l, value: e.target.value }; setContent({ links }); }} />
                             <div className="li-actions">
+                              <button type="button" className="icon-btn" aria-label={`Move ${l.label || 'link'} up`} disabled={i === 0 || iconUploading !== null} onClick={() => moveLink(i, i - 1)}><Icon name="up" /></button>
+                              <button type="button" className="icon-btn" aria-label={`Move ${l.label || 'link'} down`} disabled={i === linkCount - 1 || iconUploading !== null} onClick={() => moveLink(i, i + 1)}><Icon name="down" /></button>
                               {l.iconUrl && <button type="button" className="btn small ghost" onClick={() => setLinkIcon(i, null)}>Default icon</button>}
                               <button type="button" className="icon-btn" aria-label={`Remove ${l.label}`} onClick={() => setContent({ links: d.content.links.filter((_, j) => j !== i) })}><Icon name="trash" /></button>
                             </div>
