@@ -5,7 +5,8 @@ import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { newSlug, tidyAlias, aliasProblem } from '@/lib/slug';
 import { entitlements, editableIds } from '@/lib/plans';
 import { LINK_KINDS, isHex } from '@/lib/defaults';
-import type { CodeDesign, CodeKind, CodeMode, LinkKind, Profile } from '@/lib/types';
+import type { CodeDesign, CodeKind, CodeMode, LinkKind, Profile, QrArt } from '@/lib/types';
+import { artLimits } from '@/lib/qr';
 
 
 type Result = { ok: true; id: string } | { ok: false; error: string };
@@ -14,9 +15,17 @@ const str = (v: unknown, max: number) => String(v ?? '').slice(0, max);
 const hex = (v: unknown, fallback: string) => (typeof v === 'string' && isHex(v) ? v : fallback);
 const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 
+/** Art style settings, or null when there's no usable picture. */
+function cleanArt(a: unknown): QrArt | null {
+  const x = a as Partial<QrArt> | null | undefined;
+  if (!x || typeof x.url !== 'string' || !/^https:\/\//.test(x.url)) return null;
+  return artLimits({ url: x.url.slice(0, 500), dot: Number(x.dot), fade: Number(x.fade) });
+}
+
 function clean(d: CodeDesign): CodeDesign {
   const c = d?.content ?? ({} as CodeDesign['content']);
   const logo = typeof c.logoUrl === 'string' && /^https:\/\//.test(c.logoUrl) ? c.logoUrl.slice(0, 500) : null;
+  const art = cleanArt(d?.qr?.art);
   return {
     content: {
       title: str(c.title, 80), tagline: str(c.tagline, 120), logoUrl: logo,
@@ -39,6 +48,8 @@ function clean(d: CodeDesign): CodeDesign {
       eyes: pick(d?.qr?.eyes, ['square', 'rounded', 'circle'] as const, 'square'),
       logo: !!d?.qr?.logo, frame: pick(d?.qr?.frame, ['none', 'border', 'label'] as const, 'none'),
       frameText: str(d?.qr?.frameText, 18), frameColor: hex(d?.qr?.frameColor, '#1c1c1c'),
+      // Only codes that use art style carry the setting, so every other saved design keeps its old shape.
+      ...(art ? { art } : {}),
     },
   };
 }
@@ -81,6 +92,7 @@ export async function saveCode(input: { id: string | null; slug: string; alias?:
   if (!ent.customSplash) design.splash.on = false;
   if (!ent.allAnimations) design.splash.anim = 'rise';
   if (!ent.logoInCode) design.qr.logo = false;
+  if (!ent.artStyle) delete design.qr.art;
 
   if (input.id) {
     const existing = (codes ?? []).find(c => c.id === input.id);

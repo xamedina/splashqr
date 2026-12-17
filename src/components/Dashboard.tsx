@@ -64,7 +64,7 @@ function Spark({ s }: { s: number[] }) {
 
 function Thumb({ code, siteUrl }: { code: Code; siteUrl: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => { if (ref.current) drawQR(ref.current, `${siteUrl}/r/${code.alias || code.slug}`, { ...code.design.qr, frame: 'none', logo: false }, 44, { bare: true }); }, [code, siteUrl]);
+  useEffect(() => { if (ref.current) drawQR(ref.current, `${siteUrl}/r/${code.alias || code.slug}`, { ...code.design.qr, frame: 'none', logo: false, art: null }, 44, { bare: true }); }, [code, siteUrl]);
   return <canvas ref={ref} width={44} height={44} />;
 }
 
