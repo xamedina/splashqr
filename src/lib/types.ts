@@ -46,6 +46,18 @@ export interface QrSettings {
   frame: 'none' | 'border' | 'label';
   frameText: string;
   frameColor: string;
+  /** Art style (Starter and Pro): a picture behind the code, with the data drawn as small dots.
+   *  Left out on every code that doesn't use it, and those codes draw exactly as before. */
+  art?: QrArt | null;
+}
+
+export interface QrArt {
+  /** The picture, uploaded to the logos bucket. Drawn square, cropped from the middle. */
+  url: string;
+  /** Dot size as a share of one module, 0.3 to 0.6. Bigger dots scan more easily. */
+  dot: number;
+  /** How much of the background color is laid over the picture, 0 to 0.6. More makes the code easier to read. */
+  fade: number;
 }
 
 export interface CodeDesign {

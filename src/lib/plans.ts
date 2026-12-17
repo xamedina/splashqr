@@ -13,12 +13,13 @@ export interface Entitlements {
   fullStats: boolean;      // city/device breakdowns and charts
   removeBranding: boolean;
   logoInCode: boolean;
+  artStyle: boolean;       // a picture behind the code, with the data drawn as dots
 }
 
 const TABLE: Record<PlanId, Omit<Entitlements, 'plan' | 'owner' | 'onTrial' | 'trialDaysLeft'>> = {
-  free:    { editableDynamic: 1,        customSplash: false, allAnimations: false, fullStats: false, removeBranding: false, logoInCode: false },
-  starter: { editableDynamic: 10,       customSplash: true,  allAnimations: false, fullStats: true,  removeBranding: false, logoInCode: false },
-  pro:     { editableDynamic: Infinity, customSplash: true,  allAnimations: true,  fullStats: true,  removeBranding: true,  logoInCode: true },
+  free:    { editableDynamic: 1,        customSplash: false, allAnimations: false, fullStats: false, removeBranding: false, logoInCode: false, artStyle: false },
+  starter: { editableDynamic: 10,       customSplash: true,  allAnimations: false, fullStats: true,  removeBranding: false, logoInCode: false, artStyle: true },
+  pro:     { editableDynamic: Infinity, customSplash: true,  allAnimations: true,  fullStats: true,  removeBranding: true,  logoInCode: true,  artStyle: true },
 };
 
 export function entitlements(profile: Pick<Profile, 'plan' | 'trial_ends_at' | 'owner_access'> | null, now = new Date()): Entitlements {

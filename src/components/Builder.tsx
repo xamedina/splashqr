@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { CodeDesign, CodeKind, CodeMode, LinkKind, SplashAnim } from '@/lib/types';
 import { CODE_TYPES, LINK_KINDS, THEMES, isHex, monogram } from '@/lib/defaults';
 import { drawQR, qrSvg } from '@/lib/qr';
-import { fileBase, logoDataUrl } from '@/lib/download';
+import { fileBase, logoDataUrl, qrForPlan as planQr } from '@/lib/download';
 import { encodedUrl, splashAllowed, SITE_URL } from '@/lib/site';
 import { tidyAlias, aliasProblem } from '@/lib/slug';
 import type { Entitlements } from '@/lib/plans';
@@ -74,6 +74,8 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const logoImg = useRef<HTMLImageElement | null>(null);
   const [logoTick, setLogoTick] = useState(0);
+  const artImg = useRef<HTMLImageElement | null>(null);
+  const [artUploading, setArtUploading] = useState(false);
   const isNew = !codeId;
 
   const say = useCallback((msg: string) => { setToast(msg); }, []);
@@ -92,7 +94,8 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
   const siteHost = SITE_URL.replace(/^https?:\/\//, '');
   const canSplash = splashAllowed(kind, mode) && ent.customSplash;
   const showSplash = canSplash && d.splash.on;
-  const qrForPlan = useMemo(() => ({ ...d.qr, logo: d.qr.logo && ent.logoInCode }), [d.qr, ent.logoInCode]);
+  const qrForPlan = useMemo(() => planQr(d.qr, ent), [d.qr, ent]);
+  const artUrl = d.qr.art?.url ?? null;
 
   // Load the logo once so it can be drawn into the QR code.
   useEffect(() => {
@@ -102,9 +105,17 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
     img.src = d.content.logoUrl;
   }, [d.content.logoUrl]);
 
+  // Load the art style picture the same way.
+  useEffect(() => {
+    if (!artUrl) { artImg.current = null; setLogoTick(t => t + 1); return; }
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => { artImg.current = img; setLogoTick(t => t + 1); };
+    img.src = artUrl;
+  }, [artUrl]);
+
   useEffect(() => {
     if (!canvasRef.current || tab !== 'qr') return;
-    drawQR(canvasRef.current, encoded, qrForPlan, 260, { logoImg: logoImg.current, monogram: monogram(d.content.title) });
+    drawQR(canvasRef.current, encoded, qrForPlan, 260, { logoImg: logoImg.current, artImg: artImg.current, monogram: monogram(d.content.title) });
   }, [encoded, qrForPlan, tab, logoTick, d.content.title]);
 
   /** Upload a small image to the user's folder in the logos bucket and return its public address. */
@@ -130,6 +141,15 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
     setUploading(false);
     if (url) setContent({ logoUrl: url });
   };
+
+  const onArtUpload = async (file: File) => {
+    setArtUploading(true);
+    const url = await uploadImage(file, 'picture');
+    setArtUploading(false);
+    if (url) setQr({ art: { url, dot: d.qr.art?.dot ?? 0.45, fade: d.qr.art?.fade ?? 0.15 } });
+  };
+  const setArt = (patch: Partial<NonNullable<CodeDesign['qr']['art']>>) =>
+    setD(x => (x.qr.art ? { ...x, qr: { ...x.qr, art: { ...x.qr.art, ...patch } } } : x));
 
   const [iconUploading, setIconUploading] = useState<number | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -174,11 +194,14 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
     let href: string;
     if (type === 'png') {
       const c = document.createElement('canvas');
-      drawQR(c, encoded, qrForPlan, 1024, { logoImg: logoImg.current, monogram: monogram(d.content.title), scale: 1 });
-      try { href = c.toDataURL('image/png'); } catch { say('Couldn’t export the logo inside the code. Try SVG instead.'); return; }
+      drawQR(c, encoded, qrForPlan, 1024, { logoImg: logoImg.current, artImg: artImg.current, monogram: monogram(d.content.title), scale: 1 });
+      try { href = c.toDataURL('image/png'); } catch { say('Couldn’t export the picture inside the code. Try SVG instead.'); return; }
     } else {
-      const logoData = qrForPlan.logo ? await logoDataUrl(d.content.logoUrl) : null;
-      href = URL.createObjectURL(new Blob([qrSvg(encoded, qrForPlan, 1024, logoData, monogram(d.content.title))], { type: 'image/svg+xml' }));
+      const [logoData, artData] = await Promise.all([
+        qrForPlan.logo ? logoDataUrl(d.content.logoUrl) : null,
+        qrForPlan.art ? logoDataUrl(qrForPlan.art.url) : null,
+      ]);
+      href = URL.createObjectURL(new Blob([qrSvg(encoded, qrForPlan, 1024, logoData, monogram(d.content.title), artData)], { type: 'image/svg+xml' }));
     }
     const a = document.createElement('a'); a.href = href; a.download = `${file}.${type}`; a.click();
     if (type === 'svg') setTimeout(() => URL.revokeObjectURL(href), 2000);
@@ -393,6 +416,35 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
                 </div>
                 <div><p className="lbl">Dot shape</p><Seg value={d.qr.dots} onChange={v => setQr({ dots: v })} options={[{ v: 'square', label: 'Square' }, { v: 'rounded', label: 'Rounded' }, { v: 'dots', label: 'Dots' }]} /></div>
                 <div><p className="lbl">Corner shape</p><Seg value={d.qr.eyes} onChange={v => setQr({ eyes: v })} options={[{ v: 'square', label: 'Square' }, { v: 'rounded', label: 'Rounded' }, { v: 'circle', label: 'Circle' }]} /></div>
+                <div>
+                  <p className="lbl">Art style</p>
+                  {!ent.artStyle ? (
+                    <div className="note info"><span><b>Art-style codes come with Starter and Pro.</b> Put a picture behind your code and draw it as small dots. <Link href="/pricing">See plans</Link></span></div>
+                  ) : (
+                    <>
+                      <div className="logo-row">
+                        {d.qr.art && <div className="logo-thumb">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={d.qr.art.url} alt="" style={{ objectFit: 'cover' }} />
+                        </div>}
+                        <label className="btn small file-btn" htmlFor="qr-art">{artUploading ? 'Uploading…' : d.qr.art ? 'Change picture' : 'Add a picture'}
+                          <input type="file" id="qr-art" accept="image/png,image/jpeg,image/webp" onChange={e => { const f = e.target.files?.[0]; if (f) onArtUpload(f); e.target.value = ''; }} />
+                        </label>
+                        {d.qr.art && <button type="button" className="btn small ghost" onClick={() => setQr({ art: null })}>Remove</button>}
+                        <span className="hint">Your picture fills the code and the data is drawn as small dots over it. PNG, JPEG or WebP, up to 2 MB. Cropped to a square from the middle.</span>
+                      </div>
+                      {d.qr.art && <>
+                        <div className="row2">
+                          <label className="f" htmlFor="qr-art-dot"><span>Dot size</span>
+                            <input type="range" id="qr-art-dot" min={30} max={60} step={1} value={Math.round(d.qr.art.dot * 100)} onChange={e => setArt({ dot: Number(e.target.value) / 100 })} /></label>
+                          <label className="f" htmlFor="qr-art-fade"><span>Soften the picture</span>
+                            <input type="range" id="qr-art-fade" min={0} max={60} step={1} value={Math.round(d.qr.art.fade * 100)} onChange={e => setArt({ fade: Number(e.target.value) / 100 })} /></label>
+                        </div>
+                        <p className="hint">Light, simple pictures scan best. If your phone struggles, make the dots bigger or soften the picture. Test it with your phone before you print.</p>
+                      </>}
+                    </>
+                  )}
+                </div>
                 <label className="toggle" htmlFor="qr-logo"><input type="checkbox" id="qr-logo" checked={d.qr.logo && ent.logoInCode} disabled={!ent.logoInCode} onChange={e => setQr({ logo: e.target.checked })} /> Put my logo in the middle {!ent.logoInCode && <span className="pro-tag">Pro</span>}</label>
                 <div><p className="lbl">Frame</p><Seg value={d.qr.frame} onChange={v => setQr({ frame: v })} options={[{ v: 'none', label: 'No frame' }, { v: 'border', label: 'Border only' }, { v: 'label', label: 'Frame with text' }]} /></div>
                 {d.qr.frame === 'label' && (

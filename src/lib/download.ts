@@ -1,5 +1,5 @@
 // Print-ready downloads shared by the builder and the dashboard.
-import type { CodeRow } from '@/lib/types';
+import type { CodeRow, QrSettings } from '@/lib/types';
 import type { Entitlements } from '@/lib/plans';
 import { monogram } from '@/lib/defaults';
 import { qrSvg } from '@/lib/qr';
@@ -8,6 +8,13 @@ import { encodedUrl } from '@/lib/site';
 /** A tidy file name from a code's name, without the extension. */
 export function fileBase(name: string | null | undefined) {
   return (name || 'splashqr-code').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'splashqr-code';
+}
+
+/** The code's design with only what the plan includes: no logo in the code below Pro, no art style on Free.
+ *  A code that never used art style comes back without the setting, so it draws exactly as before. */
+export function qrForPlan(q: QrSettings, ent: Pick<Entitlements, 'logoInCode' | 'artStyle'>): QrSettings {
+  const { art, ...rest } = q;
+  return { ...rest, logo: q.logo && ent.logoInCode, ...(art && ent.artStyle ? { art } : {}) };
 }
 
 /** Reads an image into a data: URL so the SVG file stands on its own. Null if it can't be read. */
@@ -20,10 +27,13 @@ export async function logoDataUrl(url: string | null | undefined): Promise<strin
 }
 
 /** The same SVG as "Download SVG (for print)" in the builder, for a saved code. */
-export async function codeSvg(c: Pick<CodeRow, 'slug' | 'kind' | 'mode' | 'design' | 'alias'>, ent: Pick<Entitlements, 'logoInCode'>): Promise<string> {
-  const q = { ...c.design.qr, logo: c.design.qr.logo && ent.logoInCode };
-  const logo = q.logo ? await logoDataUrl(c.design.content.logoUrl) : null;
-  return qrSvg(encodedUrl(c.slug, c.kind, c.mode, c.design, c.alias), q, 1024, logo, monogram(c.design.content.title));
+export async function codeSvg(c: Pick<CodeRow, 'slug' | 'kind' | 'mode' | 'design' | 'alias'>, ent: Pick<Entitlements, 'logoInCode' | 'artStyle'>): Promise<string> {
+  const q = qrForPlan(c.design.qr, ent);
+  const [logo, art] = await Promise.all([
+    q.logo ? logoDataUrl(c.design.content.logoUrl) : null,
+    q.art ? logoDataUrl(q.art.url) : null,
+  ]);
+  return qrSvg(encodedUrl(c.slug, c.kind, c.mode, c.design, c.alias), q, 1024, logo, monogram(c.design.content.title), art);
 }
 
 /** Starts a browser download of a blob. */

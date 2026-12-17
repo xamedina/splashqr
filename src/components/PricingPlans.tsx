@@ -6,7 +6,7 @@ import { PRICES } from '@/lib/plans';
 
 const PLANS = [
   { id: 'free', n: 'Free', f: ['Starts with 14 days of Pro', 'Unlimited static codes', '1 dynamic code you can edit', 'Unlimited scans, no expiry', 'Links page with SplashQR branding', 'Scan count'] },
-  { id: 'starter', n: 'Starter', f: ['10 dynamic codes', 'Unlimited scans', 'Custom links page', 'Custom loading screen with your logo, colors and message', 'Full scan stats', 'PNG and SVG downloads'] },
+  { id: 'starter', n: 'Starter', f: ['10 dynamic codes', 'Unlimited scans', 'Custom links page', 'Custom loading screen with your logo, colors and message', 'Full scan stats', 'Art-style codes with your picture behind the dots', 'PNG and SVG downloads'] },
   { id: 'pro', n: 'Pro', pop: true, f: ['Everything in Starter', 'Unlimited dynamic codes', 'Your logo in the code', 'All loading screen animations', 'No SplashQR branding', 'Stats by city and device'] },
 ] as const;
 
