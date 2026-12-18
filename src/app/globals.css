@@ -395,3 +395,13 @@ a.lp-foot{display:block;text-decoration:none}
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes sheet-fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){.sheet,.sheet-backdrop{animation:none}}
+/* Splash Wallet: "Add to Home Screen" banner (wallet pages only) */
+.install-wrap{max-width:640px}
+.install-banner{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 12px 12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;animation:sheet-fade .25s ease}
+.install-banner img{border-radius:9px;flex:none}
+.install-text{flex:1;min-width:0;display:grid;gap:2px;font-size:14px;line-height:1.35}
+.install-text>span{color:var(--muted)}
+.ios-share{display:inline-flex;vertical-align:-3px;color:#0a84ff}
+.install-close{flex:none;border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:4px 6px;border-radius:8px}
+.install-close:hover{background:var(--surface-2);color:var(--fg)}
+@media (display-mode: standalone){.install-wrap{display:none}}
