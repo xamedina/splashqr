@@ -334,3 +334,64 @@ a.lp-foot{display:block;text-decoration:none}
 .pick-cell{width:44px;padding-right:0}
 .pick-cell input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
 .row-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:nowrap}
+
+/* Splash Wallet: saved codes as a stack of passes, the scanner and its "Add to Splash Wallet" sheet */
+.wallet{padding-bottom:48px;max-width:640px}
+.wallet-search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:18px;color:var(--muted)}
+.wallet-search svg{width:18px;height:18px;flex:none}
+.wallet-search input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--fg);padding:12px 0;outline:none}
+.wallet-search:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.wcard{--wc:#2d2d2d;position:relative;display:grid;gap:4px;align-content:start;min-height:190px;padding:16px 18px;border-radius:16px;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--wc) 82%,#fff) 0%,var(--wc) 55%,color-mix(in srgb,var(--wc) 80%,#000) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 10px 24px -12px rgba(0,0,0,.45);overflow:hidden}
+.wcard.compact{min-height:150px}
+.wcard-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;font-weight:600;letter-spacing:.02em;opacity:.92;margin-bottom:10px}
+.wcard-kind{display:inline-flex;align-items:center;gap:6px;text-transform:uppercase}
+.wcard-kind svg{width:16px;height:16px}
+.wcard-date{font-weight:500;opacity:.85}
+.wcard-title{font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.wcard-sub{font-size:14px;opacity:.85;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wstack{list-style:none;margin:0;padding:0;display:grid}
+.wstack li+li{margin-top:-124px;transition:margin .25s ease}
+.wstack li{position:relative}
+.wstack a{display:block;text-decoration:none;border-radius:16px;transition:transform .2s ease}
+.wstack a:hover,.wstack a:focus-visible{transform:translateY(-6px)}
+.wstack.open li+li{margin-top:12px}
+@media (prefers-reduced-motion: reduce){.wstack li,.wstack a{transition:none}}
+.wallet-sync{margin-top:24px;font-size:14px}
+.back-link{color:var(--muted);text-decoration:none;font-weight:500}
+.wallet-detail{display:grid;gap:16px;padding-top:20px}
+.wallet-detail>p{margin:0}
+.wallet-actions{display:flex;flex-wrap:wrap;gap:8px}
+.wallet-edit{display:grid;gap:14px}
+.wallet-edit textarea{font:inherit;font-size:15px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;resize:vertical}
+.wallet-edit small{font-weight:400}
+.wallet-edit-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wallet-raw summary{cursor:pointer;color:var(--muted);font-weight:500}
+.wallet-raw pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:13px;background:var(--surface-2);border-radius:10px;padding:12px;margin:8px 0 0}
+.wallet-remove{justify-self:start;color:var(--accent)}
+.wallet-remove svg{width:18px;height:18px}
+.scanner{position:relative;aspect-ratio:3/4;max-height:70vh;width:100%;border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center}
+.scanner video{width:100%;height:100%;object-fit:cover;grid-area:1/1}
+.scanner:not(.on) video{visibility:hidden}
+.scanner-frame{grid-area:1/1;width:62%;aspect-ratio:1;border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);border:3px solid rgba(255,255,255,.9)}
+.scanner-msg{grid-area:1/1;color:#fff;text-align:center;padding:24px;max-width:340px;margin:0}
+.scanner-photo{margin-top:14px;position:relative}
+.scanner-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;animation:sheet-fade .2s ease}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:520px;background:var(--surface);border-radius:22px 22px 0 0;
+  padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;box-shadow:0 -12px 40px rgba(0,0,0,.25);animation:sheet-up .28s cubic-bezier(.2,.8,.2,1)}
+.sheet-grab{width:38px;height:5px;border-radius:3px;background:var(--line);justify-self:center}
+.wallet-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;padding:15px;background:#000;color:#fff;font-weight:600;font-size:16px}
+.wallet-add svg{width:20px;height:20px}
+.wallet-add:disabled{opacity:.7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wallet-add{background:#fff;color:#000}}
+:root[data-theme="dark"] .wallet-add{background:#fff;color:#000}
+.sheet-saved{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sheet-badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--good)}
+.sheet-badge svg{width:20px;height:20px}
+.sheet-row{display:flex;justify-content:space-between;gap:8px}
+.sheet-note{margin:0;font-size:13px;color:var(--muted);text-align:center}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheet-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.sheet,.sheet-backdrop{animation:none}}

@@ -3,10 +3,11 @@ import { Logo } from './Logo';
 import { SiteFooter } from './SiteFooter';
 import type { Entitlements } from '@/lib/plans';
 
-export function AppShell({ active, ent, pastDue, children }: { active: 'create' | 'codes' | 'pricing' | 'account'; ent?: Entitlements; pastDue?: boolean; children: React.ReactNode }) {
+export function AppShell({ active, ent, pastDue, children }: { active: 'create' | 'codes' | 'wallet' | 'pricing' | 'account'; ent?: Entitlements; pastDue?: boolean; children: React.ReactNode }) {
   const nav = [
     { k: 'create', href: '/codes/new', label: 'Create' },
     { k: 'codes', href: '/dashboard', label: 'My codes' },
+    { k: 'wallet', href: '/wallet', label: 'Wallet' },
     { k: 'pricing', href: '/pricing', label: 'Pricing' },
     { k: 'account', href: '/account', label: 'Account' },
   ];
