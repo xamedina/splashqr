@@ -7,6 +7,7 @@ import { entitlements, editableIds } from '@/lib/plans';
 import { LINK_KINDS, isHex } from '@/lib/defaults';
 import type { CodeDesign, CodeKind, CodeMode, LinkKind, Profile, QrArt } from '@/lib/types';
 import { artLimits } from '@/lib/qr';
+import { splashAllowed } from '@/lib/site';
 
 
 type Result = { ok: true; id: string } | { ok: false; error: string };
@@ -51,6 +52,8 @@ function clean(d: CodeDesign): CodeDesign {
       // Only codes that use art style carry the setting, so every other saved design keeps its old shape.
       ...(art ? { art } : {}),
     },
+    // Same here: only codes with the Save button switched on carry the setting.
+    ...(d?.wallet?.save ? { wallet: { save: true } } : {}),
   };
 }
 
@@ -93,6 +96,8 @@ export async function saveCode(input: { id: string | null; slug: string; alias?:
   if (!ent.allAnimations) design.splash.anim = 'rise';
   if (!ent.logoInCode) design.qr.logo = false;
   if (!ent.artStyle) delete design.qr.art;
+  // The Save button needs a page on our site: a links page, or any dynamic code.
+  const fitWallet = (m: CodeMode) => { if (design.wallet && !splashAllowed(kind, m)) delete design.wallet; };
 
   if (input.id) {
     const existing = (codes ?? []).find(c => c.id === input.id);
@@ -100,6 +105,7 @@ export async function saveCode(input: { id: string | null; slug: string; alias?:
     if (existing.mode === 'dynamic' && !editableIds(codes ?? [], ent).has(existing.id)) {
       return { ok: false, error: 'This code is frozen on your plan. It still works, but you’ll need to upgrade to edit it.' };
     }
+    fitWallet(existing.mode);
     const newAlias = existing.mode === 'dynamic' ? (alias || null) : null;
     if (newAlias && await aliasTaken(newAlias, input.id)) return { ok: false, error: TAKEN };
     const { error } = await supabase.from('codes').update({ name, kind, design, alias: newAlias, updated_at: new Date().toISOString() }).eq('id', input.id);
@@ -110,6 +116,7 @@ export async function saveCode(input: { id: string | null; slug: string; alias?:
   }
 
   const mode = pick(input.mode, ['dynamic', 'static'] as const, 'dynamic');
+  fitWallet(mode);
   const dynCount = (codes ?? []).filter(c => c.mode === 'dynamic').length;
   if (mode === 'dynamic' && dynCount >= ent.editableDynamic) {
     return { ok: false, error: `Your plan includes ${ent.editableDynamic} dynamic code${ent.editableDynamic === 1 ? '' : 's'}. Upgrade for more, or make this a static code.` };

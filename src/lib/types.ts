@@ -60,11 +60,20 @@ export interface QrArt {
   fade: number;
 }
 
+/** Splash Wallet settings. Left out on every code saved before the Save button existed,
+ *  and those codes look and redirect exactly as before. */
+export interface WalletSettings {
+  /** Show a "Save to Splash Wallet" button. On a dynamic website code this also shows a
+   *  short page with the button before the visitor goes on to the site. */
+  save: boolean;
+}
+
 export interface CodeDesign {
   content: CodeContent;
   splash: SplashSettings;
   page: PageSettings;
   qr: QrSettings;
+  wallet?: WalletSettings | null;
 }
 
 export interface CodeRow {

@@ -92,7 +92,7 @@ function ago(iso: string) {
   const d = Math.round(h / 24); return d === 1 ? 'Yesterday' : `${d} days ago`;
 }
 
-export function Dashboard({ codes, scans, ent, siteUrl, upgraded }: { codes: Code[]; scans: ScanLite[]; ent: Entitlements; siteUrl: string; upgraded: boolean }) {
+export function Dashboard({ codes, scans, saves = {}, ent, siteUrl, upgraded }: { codes: Code[]; scans: ScanLite[]; saves?: Record<string, number>; ent: Entitlements; siteUrl: string; upgraded: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null); // a code id, or 'zip'
@@ -201,7 +201,8 @@ export function Dashboard({ codes, scans, ent, siteUrl, upgraded }: { codes: Cod
                   <td><span className={`chip ${c.mode === 'dynamic' ? 'dyn' : 'sta'}`}>{c.mode === 'dynamic' ? 'Dynamic' : 'Static'}</span>
                     {c.frozen && <span className="chip sta" style={{ marginLeft: 6 }}>Frozen</span>}
                     <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{CODE_TYPES.find(t => t.v === c.kind)?.name}</div></td>
-                  <td className="num">{c.mode === 'static' ? <span className="muted" style={{ fontWeight: 400 }}>Not tracked</span> : fmt(list.length)}</td>
+                  <td className="num">{c.mode === 'static' ? <span className="muted" style={{ fontWeight: 400 }}>Not tracked</span> : fmt(list.length)}
+                    {saves[c.id] ? <div className="muted saves-note" title="Splash Wallet accounts that saved this code">Saved to {fmt(saves[c.id])} wallet{saves[c.id] === 1 ? '' : 's'}</div> : null}</td>
                   <td>{c.mode === 'dynamic' && list.length ? <Spark s={dailySeries(list).out} /> : <span className="muted">—</span>}</td>
                   <td className="muted">{list[0] ? ago(list[0].scanned_at) : '—'}</td>
                   <td><div className="row-actions">

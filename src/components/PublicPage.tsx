@@ -1,9 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CodeDesign, CodeKind } from '@/lib/types';
 import { LINK_KINDS, linkHref, monogram } from '@/lib/defaults';
 import { Icon } from './Icon';
+import dynamic from 'next/dynamic';
+
+// Loaded only on pages whose owner switched the Save button on, so every other page
+// (and every code made before the button existed) downloads exactly what it did before.
+const SaveToWallet = dynamic(() => import('./SaveToWallet').then(m => m.SaveToWallet), { ssr: false });
+
+/** How long the short Save page for a website code waits before going on to the site. */
+const SAVE_PAGE_MS = 4000;
 
 interface Props {
   kind: CodeKind;
@@ -15,6 +23,13 @@ interface Props {
   /** Change this number to play the loading screen again. 0 = start with it already finished. */
   replayKey?: number;
   onPreviewAction?: (msg: string) => void;
+  /** The code's printed link when its owner switched on the Save to Splash Wallet button; null otherwise. */
+  saveRaw?: string | null;
+}
+
+/** The site's name for a website code's card, like uncomfortableclothing.shop. */
+function siteName(url: string): string {
+  try { return new URL(linkHref('web', url)).hostname.replace(/^www\./, ''); } catch { return url; }
 }
 
 function LogoMark({ design, size, bg }: { design: CodeDesign; size: number; bg: string }) {
@@ -30,9 +45,14 @@ function LogoMark({ design, size, bg }: { design: CodeDesign; size: number; bg: 
   );
 }
 
-export function PublicPage({ kind, design, showSplash, branding, preview, replayKey = 1, onPreviewAction }: Props) {
+export function PublicPage({ kind, design, showSplash, branding, preview, replayKey = 1, onPreviewAction, saveRaw }: Props) {
   const { content: c, page: p, splash: sp } = design;
   const [splashDone, setSplashDone] = useState(!showSplash || replayKey === 0);
+  // Website codes with the Save button show a short page first instead of going straight on.
+  const savePage = kind === 'web' && !!saveRaw;
+  const held = useRef(false);
+  const [holding, setHolding] = useState(false);
+  const hold = () => { held.current = true; setHolding(true); };
 
   useEffect(() => {
     if (!showSplash || replayKey === 0) { setSplashDone(true); return; }
@@ -43,16 +63,19 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
 
   // Live page: once the loading screen is gone, the screen edges take the page's color.
   useEffect(() => {
-    if (preview || !splashDone || kind === 'web') return;
+    if (preview || !splashDone || (kind === 'web' && !savePage)) return;
     document.documentElement.style.background = p.bg;
     document.body.style.background = p.bg;
-  }, [preview, splashDone, kind, p.bg]);
+  }, [preview, splashDone, kind, savePage, p.bg]);
 
-  // Live website codes: after the loading screen, send the visitor on.
+  // Live website codes: after the loading screen, send the visitor on. With the Save button,
+  // the short page shows for a few seconds first, and waits if the visitor taps anything on it.
   useEffect(() => {
     if (preview || kind !== 'web' || !splashDone || !c.url) return;
-    window.location.replace(linkHref('web', c.url));
-  }, [preview, kind, splashDone, c.url]);
+    if (!savePage) { window.location.replace(linkHref('web', c.url)); return; }
+    const t = setTimeout(() => { if (!held.current) window.location.replace(linkHref('web', c.url)); }, SAVE_PAGE_MS);
+    return () => clearTimeout(t);
+  }, [preview, kind, splashDone, c.url, savePage]);
 
   const guard = (msg: string) => (e: React.MouseEvent) => {
     if (preview) { e.preventDefault(); onPreviewAction?.(msg); }
@@ -63,8 +86,24 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
     try { await navigator.share?.({ title: c.title, url: window.location.href }); } catch { /* cancelled */ }
   };
 
+  const saveBtn = saveRaw ? (
+    <SaveToWallet raw={saveRaw} title={c.title || siteName(c.url)} subtitle={kind === 'web' ? siteName(c.url) : kind === 'links' ? c.tagline : (kind === 'phone' ? c.phone : c.email)}
+      preview={preview} onPreviewAction={onPreviewAction} onTouch={hold} />
+  ) : null;
+
   let body: React.ReactNode;
-  if (kind === 'links') {
+  if (savePage) {
+    body = (
+      <div className="redirect save-page" style={{ background: p.bg }}>
+        <LogoMark design={design} size={80} bg={p.primary} />
+        <div className="save-page-text"><b>{c.title || siteName(c.url)}</b><small>{siteName(c.url)}</small></div>
+        {saveBtn}
+        <a className="ask" style={{ background: p.button }} href={linkHref('web', c.url)} onClick={guard('Sends the visitor to your website')}>Continue to the website</a>
+        {!preview && !holding && splashDone && <div className="save-page-timer" aria-hidden="true"><i style={{ background: p.button, animationDuration: `${SAVE_PAGE_MS}ms` }} /></div>}
+        {branding && <a className="lp-foot" href="/" onClick={guard('Links to SplashQR')}>Made with SplashQR</a>}
+      </div>
+    );
+  } else if (kind === 'links') {
     body = (
       <>
         <div className="lp" style={{ background: p.bg }}>
@@ -82,6 +121,7 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
               </a>
             ))}
           </div>
+          {saveBtn}
           {branding && <a className="lp-foot" href="/" onClick={guard('Links to SplashQR')}>Made with SplashQR</a>}
         </div>
         <button type="button" className="lp-fab" style={{ background: p.button }} aria-label="Share this page" onClick={share}><Icon name="share" /></button>
@@ -105,6 +145,7 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
         <b>{c.title}</b>
         <a className="ask" style={{ background: p.button }} href={linkHref(isPhone ? 'phone' : 'email', value)}
           onClick={guard('Opens the phone’s dialer or mail app')}>{isPhone ? 'Call' : 'Email'} {value}</a>
+        {saveBtn}
         {branding && <span className="lp-foot">Made with SplashQR</span>}
       </div>
     );
@@ -113,7 +154,7 @@ export function PublicPage({ kind, design, showSplash, branding, preview, replay
   return (
     <>
       {showSplash && (
-        <div className={`splash anim-${sp.anim}${splashDone && (preview || kind !== 'web') ? ' done' : ''}`} style={{ background: sp.bg, color: sp.fg }} aria-hidden={splashDone}>
+        <div className={`splash anim-${sp.anim}${splashDone && (preview || kind !== 'web' || savePage) ? ' done' : ''}`} style={{ background: sp.bg, color: sp.fg }} aria-hidden={splashDone}>
           <div className="s-wrap">
             {sp.anim === 'spin' && <div className="s-ring" />}
             <LogoMark design={design} size={sp.anim === 'spin' ? 78 : 96} bg={sp.bg === p.primary ? 'rgba(255,255,255,.2)' : p.primary} />

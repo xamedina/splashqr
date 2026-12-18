@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { createAdminClient } from '@/lib/supabase/server';
 import { entitlements } from '@/lib/plans';
 import { isHex } from '@/lib/defaults';
-import { splashAllowed } from '@/lib/site';
+import { splashAllowed, saveLink } from '@/lib/site';
 import { PublicPage } from '@/components/PublicPage';
 import { findCode } from '@/lib/findCode';
 import type { Profile } from '@/lib/types';
@@ -15,7 +15,7 @@ export const fetchCache = 'force-no-store';
 // One database read per visit, shared by the page, its title and its viewport color.
 const load = cache(async (slug: string) => {
   const db = createAdminClient();
-  const code = await findCode(db, slug, 'slug, kind, mode, design, user_id');
+  const code = await findCode(db, slug, 'slug, alias, kind, mode, design, user_id');
   if (!code) return null;
   const { data: owner } = await db.from('profiles').select('*').eq('id', code.user_id).single<Profile>();
   return { code, ent: entitlements(owner) };
@@ -52,7 +52,8 @@ export default async function LivePage({ params }: { params: { slug: string } })
   return (
     <div className="live" style={{ background: code.design.page.bg }}>
       <style>{`html,body{background:${first};color-scheme:light}`}</style>
-      <PublicPage kind={code.kind} design={code.design} showSplash={showSplash} branding={!ent.removeBranding} />
+      <PublicPage kind={code.kind} design={code.design} showSplash={showSplash} branding={!ent.removeBranding}
+        saveRaw={saveLink(code.slug, code.kind, code.mode, code.design, code.alias)} />
     </div>
   );
 }
