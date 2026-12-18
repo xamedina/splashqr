@@ -8,7 +8,7 @@ import { CODE_TYPES, LINK_KINDS, THEMES, isHex, monogram } from '@/lib/defaults'
 import { drawQR, qrSvg } from '@/lib/qr';
 import { fileBase, logoDataUrl, qrForPlan as planQr } from '@/lib/download';
 import { checkScan, scanFix, type ScanCheck } from '@/lib/scanCheck';
-import { encodedUrl, splashAllowed, SITE_URL } from '@/lib/site';
+import { encodedUrl, saveLink, splashAllowed, SITE_URL } from '@/lib/site';
 import { tidyAlias, aliasProblem } from '@/lib/slug';
 import type { Entitlements } from '@/lib/plans';
 import { createClient } from '@/lib/supabase/client';
@@ -371,9 +371,18 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
                     {kind === 'web' && <label className="f" htmlFor="c-url"><span>Website address</span><input type="url" id="c-url" value={d.content.url} onChange={e => setContent({ url: e.target.value })} /></label>}
                     {kind === 'phone' && <label className="f" htmlFor="c-phone"><span>Phone number</span><input type="tel" id="c-phone" value={d.content.phone} onChange={e => setContent({ phone: e.target.value })} /></label>}
                     {kind === 'email' && <label className="f" htmlFor="c-email"><span>Email address</span><input type="email" id="c-email" value={d.content.email} onChange={e => setContent({ email: e.target.value })} /></label>}
-                    {kind !== 'web' && <label className="f" htmlFor="c-title"><span>Name shown on the page</span><input type="text" id="c-title" value={d.content.title} onChange={e => setContent({ title: e.target.value })} /></label>}
+                    {(kind !== 'web' || d.wallet?.save) && <label className="f" htmlFor="c-title"><span>Name shown on the page</span><input type="text" id="c-title" value={d.content.title} onChange={e => setContent({ title: e.target.value })} /></label>}
                     <p className="hint">{mode === 'dynamic' ? 'You can change this later. The printed code keeps working.' : 'This gets locked into the code. To change it later you would need to print a new code.'}</p>
                   </>
+                )}
+                {splashAllowed(kind, mode) && (
+                  <div className="wallet-opt">
+                    <label className="toggle" htmlFor="c-save"><input type="checkbox" id="c-save" checked={!!d.wallet?.save}
+                      onChange={e => { const on = e.target.checked; setD(x => ({ ...x, wallet: on ? { save: true } : null })); setTab('phone'); }} /> Show a Save to Splash Wallet button</label>
+                    <p className="hint">{kind === 'web'
+                      ? 'People see a short page with your logo and a Save button for a few seconds, then go on to your website. Off: they go straight to the website.'
+                      : 'People can keep your page in their Splash Wallet and open it again later. You see how many saved it in My codes.'}</p>
+                  </div>
                 )}
               </div>
             </details>
@@ -522,7 +531,8 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
           ) : (
             <div>
               <div className="phone"><div className="screen">
-                <PublicPage kind={kind} design={d} showSplash={showSplash} branding={!ent.removeBranding} preview replayKey={replay} onPreviewAction={say} />
+                <PublicPage kind={kind} design={d} showSplash={showSplash} branding={!ent.removeBranding} preview replayKey={replay} onPreviewAction={say}
+                  saveRaw={saveLink(slug, kind, mode, d, shownAlias)} />
               </div></div>
               <div className="replay-row" style={{ marginTop: 12 }}>
                 {showSplash && <button className="btn small" type="button" onClick={() => setReplay(r => r + 1)}>Replay loading screen</button>}

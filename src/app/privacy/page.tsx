@@ -48,6 +48,12 @@ export default function PrivacyPage() {
             <li><b>Emails:</b> we send sign-up, sign-in and billing emails. We’ll only send marketing emails if you opt in, and every one has an unsubscribe link.</li>
           </ul>
 
+          <h2>Splash Wallet</h2>
+          <ul>
+            <li><b>Saved cards:</b> when you save a code to Splash Wallet, we keep what the code says, the name and notes you add, and when you saved it. Signed out, cards stay on your phone and never reach us. Signed in, they’re kept with your account, and only you can see them.</li>
+            <li><b>What a code’s owner sees:</b> how many Splash Wallet accounts saved their code. Never who saved it, and nothing else from your wallet.</li>
+          </ul>
+
           <h2>What we never do</h2>
           <ul>
             <li>Sell or rent personal data.</li>

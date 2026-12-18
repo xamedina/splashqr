@@ -395,3 +395,26 @@ a.lp-foot{display:block;text-decoration:none}
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes sheet-fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){.sheet,.sheet-backdrop{animation:none}}
+
+/* Save to Splash Wallet button on a code's public page. Public pages stay light, so it stays black. */
+.save-wallet{display:grid;justify-items:center;gap:8px;padding:6px 16px 0;font-family:var(--font-body)}
+.save-wallet-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:230px;border:0;border-radius:12px;padding:13px 20px;background:#000;color:#fff;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
+.save-wallet-btn svg{width:20px;height:20px;flex:none}
+.save-wallet-btn:disabled{opacity:.7}
+.save-wallet-btn.saved{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #111}
+.save-wallet small{font-size:12px;color:#666;max-width:260px;text-align:center;line-height:1.4}
+.save-wallet small a{color:inherit}
+.lp .save-wallet{padding-top:14px}
+.redirect .save-wallet{padding:0}
+/* The short Save page for website codes */
+.save-page{min-height:100vh;min-height:100dvh}
+.save-page-text{display:grid;gap:2px}
+.save-page-text b{font-size:20px}
+.save-page-text small{color:#666;font-size:14px}
+.save-page .ask{min-width:230px}
+.save-page-timer{width:140px;height:3px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden}
+.save-page-timer i{display:block;height:100%;width:100%;transform-origin:left;animation:save-timer linear forwards}
+@keyframes save-timer{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.save-page-timer i{animation:none;transform:none}}
+.saves-note{font-size:12px;font-weight:400;margin-top:2px}
+.wallet-opt{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:12px}

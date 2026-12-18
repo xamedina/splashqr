@@ -42,7 +42,9 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   ]);
   const ent = entitlements(owner);
 
-  const needsPage = code.kind !== 'web' || (code.design.splash.on && ent.customSplash);
+  // Website codes go straight to the site, unless they show a loading screen or the owner
+  // switched on the Save to Splash Wallet button (codes made before it existed never have it).
+  const needsPage = code.kind !== 'web' || (code.design.splash.on && ent.customSplash) || code.design.wallet?.save === true;
   const target = needsPage ? new URL(`/p/${code.slug}`, req.url).toString() : linkHref('web', code.design.content.url);
   const res = NextResponse.redirect(target, 302);
   res.headers.set('Cache-Control', 'no-store');

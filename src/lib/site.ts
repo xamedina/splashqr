@@ -15,3 +15,13 @@ export function encodedUrl(slug: string, kind: CodeKind, mode: CodeMode, design:
 export function splashAllowed(kind: CodeKind, mode: CodeMode) {
   return kind === 'links' || mode === 'dynamic';
 }
+
+/**
+ * The link a Save to Splash Wallet button keeps: the same link that's printed in the code,
+ * so a card saved from the page and one scanned in the app are the same card.
+ * Null when the owner hasn't switched the button on, which is every code made before it existed.
+ */
+export function saveLink(slug: string, kind: CodeKind, mode: CodeMode, design: CodeDesign, alias?: string | null): string | null {
+  if (!design.wallet?.save || !splashAllowed(kind, mode)) return null;
+  return mode === 'dynamic' ? `${SITE_URL}/r/${alias || slug}` : `${SITE_URL}/p/${slug}`;
+}

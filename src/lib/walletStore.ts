@@ -109,3 +109,37 @@ export function useWallet() {
 
   return { items, ready: mode !== 'loading', signedIn: !!userId, synced: mode === 'account', find, add, update, remove };
 }
+
+/** Where a card is already kept, if anywhere: in the account, on this phone, or nowhere. */
+export async function savedWhere(rawIn: string): Promise<'account' | 'phone' | null> {
+  const raw = rawIn.trim();
+  const supabase = createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    const { data } = await supabase.from('wallet_items').select('id').eq('raw', raw).limit(1);
+    if (data?.length) return 'account';
+  }
+  return readLocal().some(i => i.raw === raw) ? 'phone' : null;
+}
+
+/**
+ * Saves one card from a Save button on a code's page, without loading the whole wallet.
+ * Signed in, it goes to the account; otherwise, or if the account can't be reached, to this phone.
+ */
+export async function saveCard(rawIn: string, title: string, subtitle: string): Promise<'account' | 'phone'> {
+  const raw = rawIn.trim().slice(0, 4000);
+  const p = parseScan(raw, SITE_URL);
+  const card: WalletItem = {
+    id: localId(), raw, kind: p.kind, title: (title || p.title).slice(0, 200), subtitle: (subtitle || p.subtitle).slice(0, 300),
+    note: '', tags: [], source: 'save', scanned_at: new Date().toISOString(),
+  };
+  const supabase = createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    const { error } = await supabase.from('wallet_items')
+      .upsert(toRow(card, session.user.id), { onConflict: 'user_id,raw', ignoreDuplicates: true });
+    if (!error) return 'account';
+  }
+  writeLocal([card, ...readLocal().filter(i => i.raw !== raw)]);
+  return 'phone';
+}
