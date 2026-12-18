@@ -8,6 +8,7 @@ export function PublicHeader() {
       <div className="wrap">
         <Logo />
         <nav className="nav" aria-label="Main">
+          <Link href="/wallet">Splash Wallet</Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/promise">Our promise</Link>
           <Link href="/about">About</Link>
