@@ -7,6 +7,7 @@ import type { CodeDesign, CodeKind, CodeMode, LinkKind, SplashAnim } from '@/lib
 import { CODE_TYPES, LINK_KINDS, THEMES, isHex, monogram } from '@/lib/defaults';
 import { drawQR, qrSvg } from '@/lib/qr';
 import { fileBase, logoDataUrl, qrForPlan as planQr } from '@/lib/download';
+import { checkScan, scanFix, type ScanCheck } from '@/lib/scanCheck';
 import { encodedUrl, splashAllowed, SITE_URL } from '@/lib/site';
 import { tidyAlias, aliasProblem } from '@/lib/slug';
 import type { Entitlements } from '@/lib/plans';
@@ -76,6 +77,7 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
   const [logoTick, setLogoTick] = useState(0);
   const artImg = useRef<HTMLImageElement | null>(null);
   const [artUploading, setArtUploading] = useState(false);
+  const [scan, setScan] = useState<ScanCheck>({ state: 'checking' });
   const isNew = !codeId;
 
   const say = useCallback((msg: string) => { setToast(msg); }, []);
@@ -116,6 +118,23 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
   useEffect(() => {
     if (!canvasRef.current || tab !== 'qr') return;
     drawQR(canvasRef.current, encoded, qrForPlan, 260, { logoImg: logoImg.current, artImg: artImg.current, monogram: monogram(d.content.title) });
+  }, [encoded, qrForPlan, tab, logoTick, d.content.title]);
+
+  /** The code exactly as the PNG download draws it, 1024 px across. */
+  const drawFull = () => {
+    const c = document.createElement('canvas');
+    drawQR(c, encoded, qrForPlan, 1024, { logoImg: logoImg.current, artImg: artImg.current, monogram: monogram(d.content.title), scale: 1 });
+    return c;
+  };
+
+  // Scan check: read the finished code back with a decoder, a moment after the last change.
+  useEffect(() => {
+    if (tab !== 'qr') return;
+    setScan({ state: 'checking' });
+    const t = setTimeout(() => setScan(checkScan(drawFull(), encoded)), 500);
+    return () => clearTimeout(t);
+    // drawFull reads the same values listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, qrForPlan, tab, logoTick, d.content.title]);
 
   /** Upload a small image to the user's folder in the logos bucket and return its public address. */
@@ -193,8 +212,7 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
     const file = fileBase(name);
     let href: string;
     if (type === 'png') {
-      const c = document.createElement('canvas');
-      drawQR(c, encoded, qrForPlan, 1024, { logoImg: logoImg.current, artImg: artImg.current, monogram: monogram(d.content.title), scale: 1 });
+      const c = drawFull();
       try { href = c.toDataURL('image/png'); } catch { say('Couldn’t export the picture inside the code. Try SVG instead.'); return; }
     } else {
       const [logoData, artData] = await Promise.all([
@@ -490,10 +508,16 @@ export function Builder({ userId, codeId, slug, alias, initial, ent, frozen }: B
               </div>
               <div className="pv-actions" style={{ marginTop: 12 }}>
                 {isNew ? <span className="hint">Save the code to download it.</span> : <>
-                  <button className="btn small" type="button" onClick={() => download('png')}>Download PNG</button>
-                  <button className="btn small" type="button" onClick={() => download('svg')}>Download SVG (for print)</button>
+                  <button className="btn small" type="button" onClick={() => download('png')}>{scan.state === 'fail' ? 'Download PNG anyway' : 'Download PNG'}</button>
+                  <button className="btn small" type="button" onClick={() => download('svg')}>{scan.state === 'fail' ? 'Download SVG anyway' : 'Download SVG (for print)'}</button>
                 </>}
               </div>
+              <p className={`scan-check ${scan.state}`} role="status" aria-live="polite">
+                {scan.state === 'checking' && 'Checking that the code scans…'}
+                {scan.state === 'ok' && <><b>Scans at every size we tried.</b> Test it with your phone camera too before you print.</>}
+                {scan.state === 'fail' && <><b>Phones may have trouble reading this code.</b> {scanFix(qrForPlan, { longStatic: mode === 'static' && encoded.length > 120 })} Test it with your phone camera before you print.</>}
+                {scan.state === 'unknown' && 'The scan check couldn’t read this picture. Test the code with your phone camera before you print.'}
+              </p>
             </div>
           ) : (
             <div>
