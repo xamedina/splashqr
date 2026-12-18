@@ -1,0 +1,19 @@
+{
+  "name": "Splash Wallet",
+  "short_name": "Splash Wallet",
+  "description": "Scan QR codes and keep the ones you want in a wallet you can search.",
+  "id": "/wallet",
+  "start_url": "/wallet",
+  "scope": "/wallet",
+  "display": "standalone",
+  "background_color": "#f4f3ee",
+  "theme_color": "#e0282c",
+  "icons": [
+    { "src": "/wallet-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/wallet-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/wallet-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scan a code", "url": "/wallet/scan", "icons": [{ "src": "/wallet-icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
