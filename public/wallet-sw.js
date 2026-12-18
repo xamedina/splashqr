@@ -1,7 +1,7 @@
 /* Splash Wallet offline support. Registered with scope /wallet, so it only ever controls
    Splash Wallet pages; code pages (/p, /r) and the rest of SplashQR are never touched.
    Cards themselves are kept by the page (phone storage or the account), not here. */
-const CACHE = 'splash-wallet-v1';
+const CACHE = 'splash-wallet-v2';
 const SHELL = ['/wallet', '/wallet/scan', '/wallet.webmanifest', '/wallet-icons/icon-192.png'];
 
 self.addEventListener('install', e => {
